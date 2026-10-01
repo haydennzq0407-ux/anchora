@@ -17,6 +17,7 @@ export default function DocumentsPage() {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [processingId, setProcessingId] = useState<string | null>(null);
 
   const supabase = createClient();
 
@@ -66,110 +67,112 @@ export default function DocumentsPage() {
   }
 
   async function handleDelete(document: Document) {
-  const confirmed = window.confirm(
-    `Are you sure you want to delete "${document.file_name}"?`
-  );
-
-  if (!confirmed) {
-    return;
-  }
-
-  try {
-    // Delete the file from Supabase Storage
-    const { error: storageError } = await supabase.storage
-      .from("study-documents")
-      .remove([document.storage_path]);
-
-    if (storageError) {
-      console.error(storageError);
-      setMessage(storageError.message);
-      return;
-    }
-
-    // Delete the document record from the database
-    const { error: databaseError } = await supabase
-      .from("documents")
-      .delete()
-      .eq("id", document.id);
-
-    if (databaseError) {
-      console.error(databaseError);
-      setMessage(databaseError.message);
-      return;
-    }
-
-    // Remove the deleted document from the page
-    setDocuments((currentDocuments) =>
-      currentDocuments.filter(
-        (item) => item.id !== document.id
-      )
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${document.file_name}"?`
     );
 
-    setMessage("Document deleted successfully!");
+    if (!confirmed) {
+      return;
+    }
 
-  } catch (error) {
-    console.error(error);
-    setMessage("Something went wrong.");
+    try {
+      // Delete the file from Supabase Storage
+      const { error: storageError } = await supabase.storage
+        .from("study-documents")
+        .remove([document.storage_path]);
+
+      if (storageError) {
+        console.error(storageError);
+        setMessage(storageError.message);
+        return;
+      }
+
+      // Delete the document record from the database
+      const { error: databaseError } = await supabase
+        .from("documents")
+        .delete()
+        .eq("id", document.id);
+
+      if (databaseError) {
+        console.error(databaseError);
+        setMessage(databaseError.message);
+        return;
+      }
+
+      // Remove the deleted document from the page
+      setDocuments((currentDocuments) =>
+        currentDocuments.filter(
+          (item) => item.id !== document.id
+        )
+      );
+
+      setMessage("Document deleted successfully!");
+
+    } catch (error) {
+      console.error(error);
+      setMessage("Something went wrong.");
+    }
   }
-}
 
     async function handleView(document: Document) {
-    try {
-        const { data, error } = await supabase.storage
-        .from("study-documents")
-        .createSignedUrl(document.storage_path, 60);
+      try {
+          const { data, error } = await supabase.storage
+          .from("study-documents")
+          .createSignedUrl(document.storage_path, 60);
 
-        if (error) {
-        console.error(error);
-        setMessage(error.message);
-        return;
-        }
+          if (error) {
+          console.error(error);
+          setMessage(error.message);
+          return;
+          }
 
-        window.open(data.signedUrl, "_blank");
-    } catch (error) {
-        console.error(error);
-        setMessage("Unable to open the document.");
-    }
+          window.open(data.signedUrl, "_blank");
+      } catch (error) {
+          console.error(error);
+          setMessage("Unable to open the document.");
+      }
     }
 
     async function handleProcess(document: Document) {
-  try {
-    setMessage("");
-
-    const response = await fetch(
-      "/api/documents/process",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          documentId: document.id,
-        }),
+      if (processingId) {
+        return;
       }
-    );
 
-    const result = await response.json();
+      try {
+        setProcessingId(document.id);
+        setMessage("");
 
-    if (!response.ok) {
-      setMessage(result.error || "Failed to process PDF.");
-      return;
-    }
+        const response = await fetch("/api/documents/process", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            documentId: document.id,
+          }),
+        });
 
-    console.log("Extracted PDF:", result);
+        const result = await response.json();
 
-    setMessage(
-      `PDF processed successfully. Extracted ${result.textLength} characters and created ${result.chunkCount} chunks.`
-    );
+        if (!response.ok) {
+          setMessage(result.error || "Failed to process PDF.");
+          return;
+        }
 
-    await loadDocuments();
+        console.log("Processed PDF:", result);
 
+        setMessage(
+          `PDF processed successfully. Extracted ${result.textLength} characters and created ${result.chunkCount} chunks.`
+        );
+
+        await loadDocuments();
       } catch (error) {
         console.error(error);
         setMessage("Failed to process PDF.");
+      } finally {
+        setProcessingId(null);
       }
     }
-
   return (
     <main>
       <h1>My Documents</h1>
@@ -205,7 +208,14 @@ export default function DocumentsPage() {
               </p>
 
               <p>
-                Status: {document.processing_status}
+                Status:{" "}
+                {document.processing_status === "uploaded"
+                  ? "Uploaded"
+                  : document.processing_status === "processing"
+                  ? "Processing"
+                  : document.processing_status === "processed"
+                  ? "Processed"
+                  : document.processing_status}
               </p>
 
               <p>
@@ -218,20 +228,24 @@ export default function DocumentsPage() {
             <button
               type="button"
               onClick={() => handleView(document)}
+              disabled={processingId !== null}
             >
               View PDF
             </button>
-
             <button
               type="button"
               onClick={() => handleProcess(document)}
+              disabled={processingId !== null}
             >
-              Process PDF
+              {processingId === document.id
+                ? "Processing..."
+                : "Process PDF"}
             </button>
 
             <button
               type="button"
               onClick={() => handleDelete(document)}
+              disabled={processingId !== null}
             >
               Delete
             </button>
