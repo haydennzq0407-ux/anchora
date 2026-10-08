@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { PDFParse } from "pdf-parse";
 
 import { createClient } from "@/lib/supabase/server";
+import { generateEmbedding } from "@/lib/openrouter";
 
 function splitTextIntoChunks(
   text: string,
@@ -177,11 +178,20 @@ export async function POST(request: Request) {
       );
     }
 
-    const chunkRows = chunks.map((chunk, index) => ({
-      document_id: document.id,
-      chunk_index: index,
-      content: chunk,
-    }));
+    const chunkRows = [];
+
+      for (let index = 0; index < chunks.length; index++) {
+        const chunk = chunks[index];
+
+        const embedding = await generateEmbedding(chunk);
+
+        chunkRows.push({
+          document_id: document.id,
+          chunk_index: index,
+          content: chunk,
+          embedding,
+        });
+      }
 
     const { error: deleteChunksError } = await supabase
       .from("document_chunks")

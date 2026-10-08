@@ -2,7 +2,7 @@ const OPENROUTER_API_URL =
   "https://openrouter.ai/api/v1/embeddings";
 
 const EMBEDDING_MODEL =
-  "openai/text-embedding-3-small";
+  "liquid/lfm-2.5-embedding-350m:free";
 
 export async function generateEmbedding(text: string) {
   const apiKey = process.env.OPENROUTER_API_KEY;
