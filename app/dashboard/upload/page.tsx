@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import Spinner from "@/app/components/Spinner";
 
 export default function UploadPage() {
   const [file, setFile] = useState<File | null>(null);
@@ -89,42 +91,99 @@ export default function UploadPage() {
     setIsUploading(false);
   }
 
+  const isSuccess = /successfully/i.test(message);
+
   return (
-    <main>
-      <h1>Upload Document</h1>
+    <div className="mx-auto max-w-xl">
+      <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-50">
+        Upload Document
+      </h1>
+      <p className="mt-1.5 text-sm text-neutral-500 dark:text-neutral-400">
+        Upload your study document.
+      </p>
 
-      <p>Upload your study document.</p>
+      <div className="mt-8 rounded-2xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900/50">
+        {/* The native file input covers the whole zone, so click and drag & drop both work. */}
+        <div
+          className={`relative flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-12 text-center transition ${
+            file
+              ? "border-neutral-900 bg-neutral-50 dark:border-neutral-300 dark:bg-neutral-900"
+              : "border-neutral-300 hover:border-neutral-400 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:border-neutral-600 dark:hover:bg-neutral-900"
+          }`}
+        >
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <path d="M17 8l-5-5-5 5" />
+              <path d="M12 3v12" />
+            </svg>
+          </div>
 
-      <input
-        type="file"
-        accept="application/pdf"
-        onChange={(event) => {
-          const selectedFile = event.target.files?.[0] ?? null;
+          {file ? (
+            <>
+              <p className="mt-4 max-w-full truncate text-sm font-medium text-neutral-900 dark:text-neutral-50">
+                {file.name}
+              </p>
+              <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                {(file.size / 1024 / 1024).toFixed(2)} MB · Click to choose a different file
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-4 text-sm font-medium text-neutral-900 dark:text-neutral-50">
+                Click to choose a PDF, or drag it here
+              </p>
+              <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                PDF files only
+              </p>
+            </>
+          )}
 
-          setFile(selectedFile);
-          setMessage("");
-        }}
-      />
+          <input
+            type="file"
+            accept="application/pdf"
+            aria-label="Choose a PDF file"
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            onChange={(event) => {
+              const selectedFile = event.target.files?.[0] ?? null;
 
-      <button
-        type="button"
-        onClick={handleUpload}
-        disabled={isUploading}
-      >
-        {isUploading ? "Uploading..." : "Upload"}
-      </button>
+              setFile(selectedFile);
+              setMessage("");
+            }}
+          />
+        </div>
 
-      {file && (
-        <p>
-          Selected file: {file.name}
-        </p>
-      )}
+        {message && (
+          <p
+            role={isSuccess ? "status" : "alert"}
+            className={`mt-4 rounded-lg border px-3 py-2 text-sm ${
+              isSuccess
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300"
+                : "border-red-200 bg-red-50 text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+            }`}
+          >
+            {message}{" "}
+            {isSuccess && (
+              <Link
+                href="/dashboard/documents"
+                className="font-medium underline underline-offset-4"
+              >
+                View documents →
+              </Link>
+            )}
+          </p>
+        )}
 
-      {message && (
-        <p>
-          {message}
-        </p>
-      )}
-    </main>
+        <button
+          type="button"
+          onClick={handleUpload}
+          disabled={isUploading}
+          className="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+        >
+          {isUploading && <Spinner />}
+          {isUploading ? "Uploading..." : "Upload"}
+        </button>
+      </div>
+    </div>
   );
 }

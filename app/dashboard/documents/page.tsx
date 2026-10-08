@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import Spinner from "@/app/components/Spinner";
 
 type Document = {
   id: string;
@@ -173,88 +175,175 @@ export default function DocumentsPage() {
         setProcessingId(null);
       }
     }
+  const statusStyles: Record<string, { label: string; badge: string; dot: string }> = {
+    uploaded: {
+      label: "Uploaded",
+      badge: "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300",
+      dot: "bg-neutral-400",
+    },
+    processing: {
+      label: "Processing",
+      badge: "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
+      dot: "bg-amber-500 animate-pulse",
+    },
+    processed: {
+      label: "Processed",
+      badge: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
+      dot: "bg-emerald-500",
+    },
+  };
+
+  // Every success message in this page contains "successfully"; anything else is an error.
+  const isSuccess = /successfully/i.test(message);
+
+  const actionButton =
+    "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50";
+
   return (
-    <main>
-      <h1>My Documents</h1>
+    <div>
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-50">
+            My Documents
+          </h1>
+          <p className="mt-1.5 text-sm text-neutral-500 dark:text-neutral-400">
+            View your uploaded study documents.
+          </p>
+        </div>
 
-      <p>
-        View your uploaded study documents.
-      </p>
-
-      {loading && <p>Loading documents...</p>}
+        <Link
+          href="/dashboard/upload"
+          className="inline-flex h-9 shrink-0 items-center rounded-lg bg-neutral-900 px-4 text-sm font-medium text-white transition hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+        >
+          Upload
+        </Link>
+      </div>
 
       {!loading && message && (
-        <p>{message}</p>
-      )}
-
-      {!loading && !message && documents.length === 0 && (
-        <p>
-          You have not uploaded any documents yet.
+        <p
+          role={isSuccess ? "status" : "alert"}
+          className={`mt-6 rounded-lg border px-3 py-2 text-sm ${
+            isSuccess
+              ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300"
+              : "border-red-200 bg-red-50 text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+          }`}
+        >
+          {message}
         </p>
       )}
 
-      {!loading && documents.length > 0 && (
-        <section>
-          {documents.map((document) => (
-            <article key={document.id}>
-              <h2>{document.title}</h2>
-
-              <p>
-                File name: {document.file_name}
-              </p>
-
-              <p>
-                Type: {document.file_type}
-              </p>
-
-              <p>
-                Status:{" "}
-                {document.processing_status === "uploaded"
-                  ? "Uploaded"
-                  : document.processing_status === "processing"
-                  ? "Processing"
-                  : document.processing_status === "processed"
-                  ? "Processed"
-                  : document.processing_status}
-              </p>
-
-              <p>
-                Uploaded:{" "}
-                {new Date(
-                  document.created_at
-                ).toLocaleString()}
-              </p>
-
-            <button
-              type="button"
-              onClick={() => handleView(document)}
-              disabled={processingId !== null}
-            >
-              View PDF
-            </button>
-            <button
-              type="button"
-              onClick={() => handleProcess(document)}
-              disabled={processingId !== null}
-            >
-              {processingId === document.id
-                ? "Processing..."
-                : "Process PDF"}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleDelete(document)}
-              disabled={processingId !== null}
-            >
-              Delete
-            </button>
-
-              <hr />
-            </article>
+      {loading && (
+        <div className="mt-8 space-y-3" aria-busy="true" aria-label="Loading documents">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="h-[88px] animate-pulse rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900/50"
+            />
           ))}
-        </section>
+        </div>
       )}
-    </main>
+
+      {!loading && !message && documents.length === 0 && (
+        <div className="mt-8 rounded-2xl border border-dashed border-neutral-300 px-6 py-16 text-center dark:border-neutral-700">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <path d="M14 2v6h6" />
+            </svg>
+          </div>
+          <p className="mt-4 text-sm font-medium text-neutral-900 dark:text-neutral-50">
+            No documents yet
+          </p>
+          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+            You have not uploaded any documents yet.
+          </p>
+          <Link
+            href="/dashboard/upload"
+            className="mt-5 inline-flex h-9 items-center rounded-lg bg-neutral-900 px-4 text-sm font-medium text-white transition hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+          >
+            Upload your first PDF
+          </Link>
+        </div>
+      )}
+
+      {!loading && documents.length > 0 && (
+        <ul className="mt-8 space-y-3">
+          {documents.map((document) => {
+            const status =
+              statusStyles[document.processing_status] ?? {
+                label: document.processing_status,
+                badge: "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300",
+                dot: "bg-neutral-400",
+              };
+            const isProcessingThis = processingId === document.id;
+
+            return (
+              <li
+                key={document.id}
+                className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-4 transition hover:border-neutral-300 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-800 dark:bg-neutral-900/50 dark:hover:border-neutral-700"
+              >
+                <div className="flex min-w-0 items-center gap-4">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-[10px] font-bold uppercase tracking-wide text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                    {document.file_type}
+                  </div>
+
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="truncate text-sm font-semibold text-neutral-900 dark:text-neutral-50">
+                        {document.title}
+                      </h2>
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${status.badge}`}
+                      >
+                        <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
+                        {status.label}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-neutral-500 dark:text-neutral-400">
+                      {document.file_name} ·{" "}
+                      {new Date(document.created_at).toLocaleDateString(undefined, {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleView(document)}
+                    disabled={processingId !== null}
+                    className={`${actionButton} border border-neutral-200 text-neutral-700 hover:bg-neutral-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800`}
+                  >
+                    View PDF
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleProcess(document)}
+                    disabled={processingId !== null}
+                    className={`${actionButton} bg-neutral-900 text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200`}
+                  >
+                    {isProcessingThis && <Spinner className="h-3.5 w-3.5" />}
+                    {isProcessingThis ? "Processing..." : "Process PDF"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(document)}
+                    disabled={processingId !== null}
+                    className={`${actionButton} text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40`}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }

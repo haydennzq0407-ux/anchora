@@ -9,8 +9,9 @@ const defaultUrl = process.env.VERCEL_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
-  title: "",
-  description: "The fastest way to build apps with Next.js and Supabase",
+  title: "Anchora — AI-Powered Adaptive Study Assistant",
+  description:
+    "Upload your study materials, generate quizzes, ask questions, and improve your weak topics.",
 };
 
 const geistSans = Geist({
