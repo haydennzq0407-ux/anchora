@@ -1,4 +1,5 @@
 import Logo from "@/app/components/Logo";
+import ThemeToggle from "@/app/components/ThemeToggle";
 import NavLinks from "./NavLinks";
 import { logout } from "./actions";
 
@@ -16,14 +17,17 @@ export default function DashboardLayout({
             <NavLinks />
           </div>
 
-          <form action={logout}>
-            <button
-              type="submit"
-              className="rounded-lg px-3 py-1.5 text-sm font-medium text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-50"
-            >
-              Logout
-            </button>
-          </form>
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            <form action={logout}>
+              <button
+                type="submit"
+                className="rounded-lg px-3 py-1.5 text-sm font-medium text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-50"
+              >
+                Logout
+              </button>
+            </form>
+          </div>
         </div>
       </header>
 

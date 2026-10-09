@@ -213,7 +213,7 @@ export default function DocumentsPage() {
 
         <Link
           href="/dashboard/upload"
-          className="inline-flex h-9 shrink-0 items-center rounded-lg bg-neutral-900 px-4 text-sm font-medium text-white transition hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+          className="inline-flex h-9 shrink-0 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400"
         >
           Upload
         </Link>
@@ -259,7 +259,7 @@ export default function DocumentsPage() {
           </p>
           <Link
             href="/dashboard/upload"
-            className="mt-5 inline-flex h-9 items-center rounded-lg bg-neutral-900 px-4 text-sm font-medium text-white transition hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+            className="mt-5 inline-flex h-9 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400"
           >
             Upload your first PDF
           </Link>
@@ -324,7 +324,7 @@ export default function DocumentsPage() {
                     type="button"
                     onClick={() => handleProcess(document)}
                     disabled={processingId !== null}
-                    className={`${actionButton} bg-neutral-900 text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200`}
+                    className={`${actionButton} bg-indigo-600 text-white hover:bg-indigo-500 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400`}
                   >
                     {isProcessingThis && <Spinner className="h-3.5 w-3.5" />}
                     {isProcessingThis ? "Processing..." : "Process PDF"}

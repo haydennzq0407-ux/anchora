@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Logo from "@/app/components/Logo";
 import Spinner from "@/app/components/Spinner";
+import ThemeToggle from "@/app/components/ThemeToggle";
 
 export default function RegisterPage() {
   // Stores form input values
@@ -70,13 +71,17 @@ export default function RegisterPage() {
   }
 
   const inputClass =
-    "h-10 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-4 focus:ring-neutral-900/5 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-50 dark:focus:border-neutral-300 dark:focus:ring-white/10";
+    "h-10 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-50 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20";
 
   // Only the success message contains this text; everything else is an error.
   const isSuccess = message.startsWith("Registration successful");
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 px-6 py-12 dark:bg-neutral-950">
+      <div className="fixed right-4 top-4">
+        <ThemeToggle />
+      </div>
+
       <Logo />
 
       <div className="mt-8 w-full max-w-sm">
@@ -181,7 +186,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400"
             >
               {loading && <Spinner />}
               {loading ? "Creating account..." : "Register"}
@@ -193,7 +198,7 @@ export default function RegisterPage() {
           Already have an account?{" "}
           <Link
             href="/auth/login"
-            className="font-medium text-neutral-900 underline-offset-4 hover:underline dark:text-neutral-50"
+            className="font-medium text-indigo-600 underline-offset-4 hover:underline dark:text-indigo-400"
           >
             Login
           </Link>
