@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import SemanticSearch from "./SemanticSearch";
 
 export default async function DashboardContent() {
   // Create the Supabase server client
@@ -59,6 +60,8 @@ export default async function DashboardContent() {
       <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
         Your AI-powered adaptive study assistant.
       </p>
+
+      <SemanticSearch />
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <Link

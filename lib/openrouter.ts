@@ -2,7 +2,7 @@ const OPENROUTER_API_URL =
   "https://openrouter.ai/api/v1/embeddings";
 
 const EMBEDDING_MODEL =
-  "liquid/lfm-2.5-embedding-350m:free";
+  "nvidia/nemotron-3-embed-1b:free";
 
 export async function generateEmbedding(text: string) {
   const apiKey = process.env.OPENROUTER_API_KEY;
