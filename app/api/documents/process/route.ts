@@ -3,267 +3,244 @@ import { NextResponse } from "next/server";
 import { PDFParse } from "pdf-parse";
 
 import { createClient } from "@/lib/supabase/server";
-import { generateEmbedding } from "@/lib/openrouter";
+import { generateEmbeddings } from "@/lib/openrouter";
+import { buildChunks } from "@/lib/chunking";
+import { assignTopics } from "@/lib/topics";
 
-function splitTextIntoChunks(
-  text: string,
-  chunkSize: number = 1000,
-  overlap: number = 200
-) {
-  const chunks: string[] = [];
+// 处理大文件可能超过默认的函数执行时间
+export const maxDuration = 60;
 
-  let start = 0;
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-  while (start < text.length) {
-    const end = Math.min(start + chunkSize, text.length);
+const EMBED_BATCH_SIZE = 16;
+const INSERT_BATCH_SIZE = 50;
 
-    const chunk = text.slice(start, end).trim();
+// 带 HTTP 状态码的"可预期错误"，消息可以直接显示给用户
+class ProcessingError extends Error {
+  status: number;
 
-    if (chunk.length > 0) {
-      chunks.push(chunk);
-    }
-
-    if (end === text.length) {
-      break;
-    }
-
-    start = end - overlap;
+  constructor(message: string, status = 500) {
+    super(message);
+    this.status = status;
   }
-
-  return chunks;
 }
 
 export async function POST(request: Request) {
+  const supabase = await createClient();
+
+  // 1. 登录检查
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    return NextResponse.json({ error: "You must be logged in." }, { status: 401 });
+  }
+
+  // 2. 读取并校验 documentId
+  const body = await request.json().catch(() => null);
+  const documentId = body?.documentId;
+
+  if (typeof documentId !== "string" || !UUID_PATTERN.test(documentId)) {
+    return NextResponse.json({ error: "A valid documentId is required." }, { status: 400 });
+  }
+
+  // 3. 确认文档属于当前用户
+  const { data: document, error: documentError } = await supabase
+    .from("documents")
+    .select("id, title, file_name, storage_path")
+    .eq("id", documentId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (documentError) {
+    console.error("Document query failed:", documentError);
+    return NextResponse.json({ error: "Unable to retrieve the document." }, { status: 500 });
+  }
+
+  if (!document) {
+    return NextResponse.json({ error: "Document not found." }, { status: 404 });
+  }
+
+  // 4. "抢锁"：只有状态不是 processing 时才能开始处理，防止重复点击造成并发
+  const { data: locked, error: lockError } = await supabase
+    .from("documents")
+    .update({ processing_status: "processing", error_message: null })
+    .eq("id", document.id)
+    .eq("user_id", user.id)
+    .neq("processing_status", "processing")
+    .select("id");
+
+  if (lockError) {
+    console.error("Failed to lock document:", lockError);
+    return NextResponse.json({ error: "Failed to update document status." }, { status: 500 });
+  }
+
+  if (!locked || locked.length === 0) {
+    return NextResponse.json(
+      { error: "This document is already being processed." },
+      { status: 409 }
+    );
+  }
+
+  // 5. 真正的处理流程：任何一步失败都会进入 catch，把状态改成 failed
   try {
-    // 1. Create Supabase server client
-    const supabase = await createClient();
-
-    // 2. Check the currently logged-in user
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser();
-
-    if (userError || !user) {
-      return NextResponse.json(
-        {
-          error: "You must be logged in.",
-        },
-        {
-          status: 401,
-        }
-      );
-    }
-
-    // 3. Get document ID from the request
-    const body = await request.json();
-
-    const documentId = body.documentId;
-
-    if (!documentId) {
-      return NextResponse.json(
-        {
-          error: "documentId is required.",
-        },
-        {
-          status: 400,
-        }
-      );
-    }
-
-    // 4. Find the document belonging to the current user
-    const { data: document, error: documentError } =
-      await supabase
-        .from("documents")
-        .select(
-          "id, user_id, file_name, storage_path, file_type, processing_status"
-        )
-        .eq("id", documentId)
-        .eq("user_id", user.id)
-        .single();
-
-    if (documentError || !document) {
-      return NextResponse.json(
-        {
-          error: "Document not found.",
-        },
-        {
-          status: 404,
-        }
-      );
-    }
-
-    const { error: statusError } = await supabase
-      .from("documents")
-      .update({
-        processing_status: "processing",
-      })
-      .eq("id", document.id)
-      .eq("user_id", user.id);
-
-    if (statusError) {
-      console.error(statusError);
-
-      return NextResponse.json(
-        { error: "Failed to update document status." },
-        { status: 500 }
-      );
-    }
-
-    // 5. Download the PDF from Supabase Storage
-    const { data: fileData, error: downloadError } =
-      await supabase.storage
-        .from("study-documents")
-        .download(document.storage_path);
+    // 5.1 下载文件
+    const { data: fileData, error: downloadError } = await supabase.storage
+      .from("study-documents")
+      .download(document.storage_path);
 
     if (downloadError || !fileData) {
-      console.error(downloadError);
-
-      await supabase
-        .from("documents")
-        .update({
-          processing_status: "uploaded",
-        })
-        .eq("id", document.id)
-        .eq("user_id", user.id);
-
-      return NextResponse.json(
-        { error: "Failed to download the PDF." },
-        { status: 500 }
-      );
+      console.error("Download failed:", downloadError);
+      throw new ProcessingError("Failed to download the PDF.");
     }
 
-    // 6. Convert the downloaded file into an ArrayBuffer
-    const arrayBuffer = await fileData.arrayBuffer();
+    const buffer = Buffer.from(await fileData.arrayBuffer());
 
-    // 7. Convert ArrayBuffer into Node.js Buffer
-    const buffer = Buffer.from(arrayBuffer);
+    // 5.2 按页提取文字
+    const parser = new PDFParse({ data: buffer });
+    let pages: { num: number; text: string }[];
 
-    // 8. Create the PDF parser
-    const parser = new PDFParse({
-      data: buffer,
-    });
+    try {
+      const result = await parser.getText();
+      pages = result.pages;
+    } finally {
+      await parser.destroy();
+    }
 
-    // 9. Extract text from the PDF
-    const pdfData = await parser.getText();
-
-    // 10. Get the extracted text
-    const extractedText = pdfData.text;
-
-    // 11. Release parser resources
-    await parser.destroy();
-
-    const cleanedText = extractedText
-      .replace(/\s+/g, " ")
-      .trim();
-
-    const chunks = splitTextIntoChunks(
-      cleanedText,
-      1000,
-      200
-    );
+    // 5.3 切块（带页码）
+    const chunks = buildChunks(pages);
 
     if (chunks.length === 0) {
-      await supabase
-        .from("documents")
-        .update({
-          processing_status: "uploaded",
-        })
-        .eq("id", document.id)
-        .eq("user_id", user.id);
-
-      return NextResponse.json(
-        { error: "No readable text was found in this PDF." },
-        { status: 400 }
+      throw new ProcessingError(
+        "No readable text was found. This may be a scanned PDF (images only).",
+        400
       );
     }
 
-    const chunkRows = [];
+    // 5.4 分批生成 embedding
+    const rows: {
+      document_id: string;
+      chunk_index: number;
+      content: string;
+      page_number: number;
+      topic_id?: string;
+      embedding: number[];
+    }[] = [];
 
-      for (let index = 0; index < chunks.length; index++) {
-        const chunk = chunks[index];
+    for (let start = 0; start < chunks.length; start += EMBED_BATCH_SIZE) {
+      const batch = chunks.slice(start, start + EMBED_BATCH_SIZE);
+      const embeddings = await generateEmbeddings(batch.map((c) => c.content));
 
-        const embedding = await generateEmbedding(chunk);
-
-        chunkRows.push({
+      batch.forEach((chunk, i) => {
+        rows.push({
           document_id: document.id,
-          chunk_index: index,
-          content: chunk,
-          embedding,
+          chunk_index: start + i,
+          content: chunk.content,
+          page_number: chunk.pageNumber,
+          embedding: embeddings[i],
         });
-      }
+      });
+    }
 
-    const { error: deleteChunksError } = await supabase
+    // 5.5 给每个 chunk 分配 topic（失败时自动退化为整份文档一个 topic）
+    const { topicNames, chunkTopic } = await assignTopics(
+      chunks,
+      document.title || document.file_name
+    );
+
+    // 5.6 embedding 和 topic 都准备好后，才删除旧数据并写入新数据
+
+    const { error: deleteError } = await supabase
       .from("document_chunks")
       .delete()
       .eq("document_id", document.id);
 
-    if (deleteChunksError) {
-      console.error(deleteChunksError);
-
-      return NextResponse.json(
-        { error: "Failed to remove old document chunks." },
-        { status: 500 }
-      );
+    if (deleteError) {
+      console.error("Delete old chunks failed:", deleteError);
+      throw new ProcessingError("Failed to remove old document chunks.");
     }
 
-    const { error: chunkError } = await supabase
-      .from("document_chunks")
-      .insert(chunkRows);
+    // 旧 topic 一并清掉（chunks 已删除，不会有残留引用）
+    const { error: deleteTopicsError } = await supabase
+      .from("topics")
+      .delete()
+      .eq("document_id", document.id);
 
-    if (chunkError) {
-      console.error(chunkError);
-
-      await supabase
-        .from("documents")
-        .update({
-          processing_status: "uploaded",
-        })
-        .eq("id", document.id)
-        .eq("user_id", user.id);
-
-      return NextResponse.json(
-        { error: "Failed to save document chunks." },
-        { status: 500 }
-      );
+    if (deleteTopicsError) {
+      console.error("Delete old topics failed:", deleteTopicsError);
+      throw new ProcessingError("Failed to remove old topics.");
     }
 
-    const { error: processedStatusError } = await supabase
+    const { data: insertedTopics, error: topicInsertError } = await supabase
+      .from("topics")
+      .insert(
+        topicNames.map((name) => ({
+          document_id: document.id,
+          user_id: user.id,
+          name,
+        }))
+      )
+      .select("id, name");
+
+    if (topicInsertError || !insertedTopics) {
+      console.error("Insert topics failed:", topicInsertError);
+      throw new ProcessingError("Failed to save topics.");
+    }
+
+    const topicIdByName = new Map(insertedTopics.map((t) => [t.name, t.id as string]));
+
+    rows.forEach((row, i) => {
+      row.topic_id = topicIdByName.get(topicNames[chunkTopic[i]]);
+    });
+
+    for (let start = 0; start < rows.length; start += INSERT_BATCH_SIZE) {
+      const { error: insertError } = await supabase
+        .from("document_chunks")
+        .insert(rows.slice(start, start + INSERT_BATCH_SIZE));
+
+      if (insertError) {
+        console.error("Insert chunks failed:", insertError);
+        throw new ProcessingError("Failed to save document chunks.");
+      }
+    }
+
+    // 5.7 标记完成
+    const { error: doneError } = await supabase
       .from("documents")
-      .update({
-        processing_status: "processed",
-      })
+      .update({ processing_status: "processed", error_message: null })
       .eq("id", document.id)
       .eq("user_id", user.id);
 
-    if (processedStatusError) {
-      console.error(processedStatusError);
-
-      return NextResponse.json(
-        { error: "Chunks were saved, but failed to update document status." },
-        { status: 500 }
-      );
+    if (doneError) {
+      console.error("Failed to mark processed:", doneError);
+      throw new ProcessingError("Chunks were saved, but the status update failed.");
     }
 
-    // 12. Return the extracted text
     return NextResponse.json({
       success: true,
       documentId: document.id,
       fileName: document.file_name,
-      textLength: extractedText.length,
+      pageCount: pages.length,
       chunkCount: chunks.length,
+      topicCount: topicNames.length,
     });
-
   } catch (error) {
-    console.error(error);
+    console.error("Document processing failed:", error);
 
-    return NextResponse.json(
-      {
-        error: "Failed to process PDF.",
-      },
-      {
-        status: 500,
-      }
-    );
+    const message =
+      error instanceof ProcessingError ? error.message : "Failed to process the document.";
+    const status = error instanceof ProcessingError ? error.status : 500;
+
+    // 关键：无论哪里出错，都不要让文档永远停在 processing
+    await supabase
+      .from("documents")
+      .update({ processing_status: "failed", error_message: message })
+      .eq("id", document.id)
+      .eq("user_id", user.id);
+
+    return NextResponse.json({ error: message }, { status });
   }
 }

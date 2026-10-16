@@ -1,25 +1,10 @@
-// fetch("/api/quiz/generate", {
-//   method: "POST",
-//   headers: {
-//     "Content-Type": "application/json",
-//   },
-//   body: JSON.stringify({
-//     documentId: "598c3ce2-393e-453a-bf56-5e093f0d0862",
-//   }),
-// })
-//   .then(async (response) => {
-//     const data = await response.json();
-//     console.log("HTTP status:", response.status);
-//     console.log(data);
-//   })
-//   .catch(console.error);
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 const OPENROUTER_CHAT_URL =
   "https://openrouter.ai/api/v1/chat/completions";
 
-const CHAT_MODEL = "liquid/lfm-2.5-2.6b:free";
+const CHAT_MODEL = process.env.CHAT_MODEL;
 
 const QUIZ_SIZE = 5;
 const MAX_SOURCE_CHARS = 40_000;

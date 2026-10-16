@@ -1,0 +1,199 @@
+import { z } from "zod";
+
+const CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
+
+// 在 .env.local 里设置 CHAT_MODEL 即可更换模型，不用改代码
+export const CHAT_MODEL = process.env.CHAT_MODEL ?? "liquid/lfm-2.5-2.6b:free";
+
+type Message = { role: "system" | "user"; content: string };
+
+type ChatJSONOptions<T extends z.ZodType> = {
+  name: string; // 给 JSON schema 起的名字，也用于日志
+  schema: T; // 期望的输出结构（zod）
+  messages: Message[];
+  temperature?: number;
+  maxTokens?: number;
+  attempts?: number; // 总共最多尝试几次（含第一次）
+  model?: string; // 不填则用 CHAT_MODEL
+  timeoutMs?: number; // 单次请求的超时时间
+};
+
+/**
+ * 三档"让模型输出 JSON"的方式，从最严格到最宽松：
+ * - json_schema：由服务端强制符合 schema（最可靠，但不是每个端点都支持）
+ * - json_object：服务端保证输出是合法 JSON
+ * - prompt：只靠提示词要求 JSON，再由 zod 校验
+ * 不管哪一档，最终都会用 zod 校验，所以结果的结构是有保证的。
+ */
+type Mode = "json_schema" | "json_object" | "prompt";
+const MODES: Mode[] = ["json_schema", "json_object", "prompt"];
+
+// 记住每个模型能用哪一档，避免之后每次都先失败一次
+const modeCache = new Map<string, Mode>();
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// 把输出里的 JSON 找出来：先去掉 ```json 包裹，不行再截取第一个 { 到最后一个 }
+function extractJSON(text: string): unknown {
+  const stripped = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+
+  try {
+    return JSON.parse(stripped);
+  } catch {
+    const start = stripped.indexOf("{");
+    const end = stripped.lastIndexOf("}");
+
+    if (start !== -1 && end > start) {
+      return JSON.parse(stripped.slice(start, end + 1));
+    }
+
+    throw new Error("No JSON object found in the model output.");
+  }
+}
+
+// 非 json_schema 模式下，把 schema 写进系统提示词
+function withSchemaInstruction(messages: Message[], jsonSchema: unknown): Message[] {
+  const instruction =
+    "\n\nReturn ONLY a JSON object, with no markdown and no commentary, " +
+    "that matches this JSON schema:\n" +
+    JSON.stringify(jsonSchema);
+
+  const index = messages.findIndex((m) => m.role === "system");
+
+  if (index === -1) {
+    return [{ role: "system", content: instruction.trim() }, ...messages];
+  }
+
+  return messages.map((m, i) => (i === index ? { ...m, content: m.content + instruction } : m));
+}
+
+/**
+ * 调用聊天模型并拿回"通过 zod 校验"的 JSON。
+ * 处理了：端点不支持某些参数（自动降级）、超时、429/5xx 重试、输出被截断、
+ * JSON 解析失败、结构不符。
+ */
+export async function chatJSON<T extends z.ZodType>({
+  name,
+  schema,
+  messages,
+  temperature = 0.2,
+  maxTokens = 4096,
+  attempts = 3,
+  model = CHAT_MODEL,
+  timeoutMs = 90_000,
+}: ChatJSONOptions<T>): Promise<z.infer<T>> {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+
+  if (!apiKey) {
+    throw new Error("OPENROUTER_API_KEY is not set");
+  }
+
+  // zod 自动生成 JSON schema，省得手写两份
+  const { $schema: _ignored, ...jsonSchema } = z.toJSONSchema(schema);
+
+  let modeIndex = MODES.indexOf(modeCache.get(model) ?? "json_schema");
+  let lastError: unknown = null;
+
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const mode = MODES[modeIndex];
+
+    try {
+      const body: Record<string, unknown> = {
+        model,
+        temperature,
+        max_tokens: maxTokens,
+        messages: mode === "json_schema" ? messages : withSchemaInstruction(messages, jsonSchema),
+      };
+
+      if (mode === "json_schema") {
+        body.response_format = {
+          type: "json_schema",
+          json_schema: { name, strict: true, schema: jsonSchema },
+        };
+        // 只路由到真正支持这些参数的端点，避免参数被悄悄忽略
+        body.provider = { require_parameters: true };
+      } else if (mode === "json_object") {
+        body.response_format = { type: "json_object" };
+        body.provider = { require_parameters: true };
+      }
+
+      const response = await fetch(CHAT_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        const error = new Error(`LLM API error ${response.status}: ${errorText.slice(0, 300)}`);
+
+        // 404 "No endpoints found"：这个模型的端点不支持当前请求参数 → 降一档再试。
+        // 降档本身不消耗重试次数。
+        if (
+          response.status === 404 &&
+          errorText.includes("No endpoints found") &&
+          modeIndex < MODES.length - 1
+        ) {
+          modeIndex++;
+          modeCache.set(model, MODES[modeIndex]);
+          console.warn(
+            `[chatJSON:${name}] ${model} does not support "${mode}", falling back to "${MODES[modeIndex]}".`
+          );
+          attempt--;
+          continue;
+        }
+
+        // 429 / 5xx 值得重试，其它（如 400、401）重试没有意义
+        if (response.status === 429 || response.status >= 500) {
+          lastError = error;
+          await sleep(1000 * 2 ** (attempt - 1));
+          continue;
+        }
+
+        throw Object.assign(error, { fatal: true });
+      }
+
+      const data = await response.json();
+      const choice = data?.choices?.[0];
+
+      if (choice?.finish_reason === "length") {
+        throw new Error("LLM output was truncated (max_tokens reached).");
+      }
+
+      const raw = choice?.message?.content;
+
+      // 推理模型有时把 token 都花在"思考"上，正文为空
+      if (raw === null || raw === undefined || raw === "") {
+        throw new Error(
+          `LLM returned empty content (finish_reason=${choice?.finish_reason ?? "unknown"}, ` +
+            `has_reasoning=${Boolean(choice?.message?.reasoning)}).`
+        );
+      }
+
+      const parsedJson = typeof raw === "string" ? extractJSON(raw) : raw;
+
+      const result = schema.safeParse(parsedJson);
+
+      if (!result.success) {
+        throw new Error(`LLM output failed validation: ${result.error.message.slice(0, 300)}`);
+      }
+
+      return result.data;
+    } catch (error) {
+      if ((error as { fatal?: boolean })?.fatal) {
+        throw error;
+      }
+
+      lastError = error;
+      console.warn(`[chatJSON:${name}] attempt ${attempt}/${attempts} failed:`, error);
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error("LLM request failed.");
+}
