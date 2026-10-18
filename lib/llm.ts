@@ -3,7 +3,7 @@ import { z } from "zod";
 const CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 // 在 .env.local 里设置 CHAT_MODEL 即可更换模型，不用改代码
-export const CHAT_MODEL = process.env.CHAT_MODEL ?? "liquid/lfm-2.5-2.6b:free";
+export const CHAT_MODEL = process.env.CHAT_MODEL;
 
 type Message = { role: "system" | "user"; content: string };
 
@@ -30,6 +30,24 @@ const MODES: Mode[] = ["json_schema", "json_object", "prompt"];
 
 // 记住每个模型能用哪一档，避免之后每次都先失败一次
 const modeCache = new Map<string, Mode>();
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+// 在 .env.local 里用 LLM_REASONING 控制推理模型的"思考"：off | low | medium | high
+// 不设置则不发送，保持模型默认行为。
+function reasoningParam(): Record<string, unknown> | undefined {
+  const setting = process.env.LLM_REASONING?.trim().toLowerCase();
+
+  if (setting === "off") return { enabled: false };
+  if (setting === "low" || setting === "medium" || setting === "high") return { effort: setting };
+
+  return undefined;
+}
+
+// 记住"不接受 reasoning 参数"的模型，之后不再发送
+const modelsWithoutReasoning = new Set<string>();
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -107,6 +125,12 @@ export async function chatJSON<T extends z.ZodType>({
         messages: mode === "json_schema" ? messages : withSchemaInstruction(messages, jsonSchema),
       };
 
+      const reasoning = modelsWithoutReasoning.has(model) ? undefined : reasoningParam();
+
+      if (reasoning) {
+        body.reasoning = reasoning;
+      }
+
       if (mode === "json_schema") {
         body.response_format = {
           type: "json_schema",
@@ -133,8 +157,15 @@ export async function chatJSON<T extends z.ZodType>({
         const errorText = await response.text();
         const error = new Error(`LLM API error ${response.status}: ${errorText.slice(0, 300)}`);
 
-        // 404 "No endpoints found"：这个模型的端点不支持当前请求参数 → 降一档再试。
-        // 降档本身不消耗重试次数。
+        // 404 "No endpoints found"：端点不支持当前请求里的某个参数。
+        // 先去掉 reasoning 参数再试；还不行就降一档输出方式。两者都不消耗重试次数。
+        if (response.status === 404 && errorText.includes("No endpoints found") && reasoning) {
+          modelsWithoutReasoning.add(model);
+          console.warn(`[chatJSON:${name}] ${model} does not accept the reasoning parameter, retrying without it.`);
+          attempt--;
+          continue;
+        }
+
         if (
           response.status === 404 &&
           errorText.includes("No endpoints found") &&
@@ -191,7 +222,7 @@ export async function chatJSON<T extends z.ZodType>({
       }
 
       lastError = error;
-      console.warn(`[chatJSON:${name}] attempt ${attempt}/${attempts} failed:`, error);
+      console.warn(`[chatJSON:${name}] attempt ${attempt}/${attempts} failed: ${errorMessage(error)}`);
     }
   }
 
