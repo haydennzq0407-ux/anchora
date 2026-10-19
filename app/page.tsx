@@ -1,7 +1,9 @@
+// Link 使用 Next 客户端导航，页面切换时不必整页重新加载。
 import Link from "next/link";
 import Logo from "./components/Logo";
 import ThemeToggle from "./components/ThemeToggle";
 
+// 首页功能卡片的数据；每个 paths 项是一段 SVG 图标路径。
 const features = [
   {
     title: "Upload materials",
@@ -25,12 +27,15 @@ const features = [
   },
 ];
 
+// 产品介绍首页：品牌入口、注册/登录按钮和功能介绍卡片。
 export default function Home() {
   return (
     <div className="relative min-h-screen overflow-hidden">
       {/* soft top glow */}
+      {/* 不响应鼠标事件的装饰性顶部渐变。 */}
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-gradient-to-b from-indigo-50 to-transparent dark:from-indigo-950/30" />
 
+      {/* 顶部导航：左侧品牌，右侧主题切换和身份入口。 */}
       <header className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
         <Logo />
         <nav className="flex items-center gap-1 text-sm">
@@ -50,7 +55,9 @@ export default function Home() {
         </nav>
       </header>
 
+      {/* 页面主要介绍内容。 */}
       <main className="mx-auto max-w-5xl px-6">
+        {/* 首屏主视觉：标题、产品说明和注册/登录行动按钮。 */}
         <section className="mx-auto max-w-2xl pb-20 pt-20 text-center sm:pt-28">
           <span className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-medium text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400">
             <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
@@ -84,6 +91,7 @@ export default function Home() {
           </div>
         </section>
 
+        {/* 从 features 数据生成响应式功能卡片。 */}
         <section className="grid gap-4 pb-24 sm:grid-cols-2 lg:grid-cols-4">
           {features.map((f) => (
             <div

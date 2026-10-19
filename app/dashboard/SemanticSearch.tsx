@@ -1,7 +1,9 @@
+// 搜索表单要管理输入、加载状态和结果，因此在浏览器端运行。
 "use client";
 
 import { useState, type FormEvent } from "react";
 
+// 与 /api/search 返回的单个匹配文档片段对应。
 type SearchResult = {
   id: string;
   document_id: string;
@@ -10,6 +12,7 @@ type SearchResult = {
   similarity: number;
 };
 
+// API 成功时含 results；失败时可以返回 error。
 type SearchResponse = {
   success?: boolean;
   error?: string;
@@ -17,6 +20,7 @@ type SearchResponse = {
   results?: SearchResult[];
 };
 
+// 语义搜索 UI：发送问题到服务器并展示相似度最高的文本片段。
 export default function SemanticSearch() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -24,11 +28,14 @@ export default function SemanticSearch() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // 表单提交处理：校验问题、调用 API，并更新页面状态。
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    // 去除首尾空格，避免空白字符被当作有效搜索词。
     const trimmedQuery = query.trim();
 
+    // 空问题不发送网络请求，同时清理前一次查询的展示结果。
     if (!trimmedQuery) {
       setError("Please enter a question to search.");
       setResults([]);
@@ -42,6 +49,7 @@ export default function SemanticSearch() {
     setSearchedQuery(trimmedQuery);
 
     try {
+      // 将问题以 JSON POST 请求发送给服务端的 embedding/向量搜索 API。
       const response = await fetch("/api/search", {
         method: "POST",
         headers: {
@@ -54,10 +62,12 @@ export default function SemanticSearch() {
 
       const data: SearchResponse = await response.json();
 
+      // 非 2xx 状态转成异常，由 catch 统一显示给用户。
       if (!response.ok) {
         throw new Error(data.error || "Search failed.");
       }
 
+      // API 没返回 results 时显示空数组。
       setResults(data.results ?? []);
     } catch (err) {
       setError(
@@ -66,6 +76,7 @@ export default function SemanticSearch() {
           : "Something went wrong while searching."
       );
     } finally {
+      // 请求成功或失败都会结束加载状态。
       setLoading(false);
     }
   }
@@ -82,6 +93,7 @@ export default function SemanticSearch() {
         </p>
       </div>
 
+      {/* 搜索输入与按钮组成表单，回车也可以触发提交。 */}
       <form onSubmit={handleSearch} className="mt-5">
         <label
           htmlFor="semantic-search-query"
@@ -110,6 +122,7 @@ export default function SemanticSearch() {
         </div>
       </form>
 
+      {/* 错误信息通过 alert 角色让辅助技术及时播报。 */}
       {error && (
         <p
           role="alert"
@@ -129,6 +142,7 @@ export default function SemanticSearch() {
           </p>
         )}
 
+      {/* 有匹配片段时显示相似度、正文和可选页码。 */}
       {results.length > 0 && (
         <div className="mt-6">
           <p className="mb-4 text-sm text-neutral-500 dark:text-neutral-400">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Spinner from "@/app/components/Spinner";
 
@@ -12,14 +13,21 @@ type Document = {
   file_type: string;
   storage_path: string;
   processing_status: string;
+  error_message: string | null;
   created_at: string;
 };
+
+// How many questions to request when generating a quiz
+const QUIZ_QUESTION_COUNT = 5;
 
 export default function DocumentsPage() {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [generatingId, setGeneratingId] = useState<string | null>(null);
+
+  const router = useRouter();
 
   const supabase = createClient();
 
@@ -47,7 +55,7 @@ export default function DocumentsPage() {
       const { data, error } = await supabase
         .from("documents")
         .select(
-          "id, title, file_name, file_type, storage_path, processing_status, created_at"
+          "id, title, file_name, file_type, storage_path, processing_status, error_message, created_at"
         )
         .eq("user_id", user.id)
         .order("created_at", { ascending: false });
@@ -164,7 +172,7 @@ export default function DocumentsPage() {
         console.log("Processed PDF:", result);
 
         setMessage(
-          `PDF processed successfully. Extracted ${result.textLength} characters and created ${result.chunkCount} chunks.`
+          `PDF processed successfully. Created ${result.chunkCount} chunks across ${result.topicCount} topics.`
         );
 
         await loadDocuments();
@@ -175,6 +183,48 @@ export default function DocumentsPage() {
         setProcessingId(null);
       }
     }
+  async function handleGenerateQuiz(document: Document) {
+    if (processingId || generatingId) {
+      return;
+    }
+
+    let navigating = false;
+
+    try {
+      setGeneratingId(document.id);
+      setMessage("");
+
+      const response = await fetch("/api/quiz/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          documentId: document.id,
+          count: QUIZ_QUESTION_COUNT,
+        }),
+      });
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok || !result?.quiz?.id) {
+        setMessage(result?.error || "Failed to generate the quiz.");
+        return;
+      }
+
+      // Keep the button in its "Generating..." state while the next page loads
+      navigating = true;
+      router.push(`/dashboard/quiz/${result.quiz.id}`);
+    } catch (error) {
+      console.error(error);
+      setMessage("Failed to generate the quiz.");
+    } finally {
+      if (!navigating) {
+        setGeneratingId(null);
+      }
+    }
+  }
+
   const statusStyles: Record<string, { label: string; badge: string; dot: string }> = {
     uploaded: {
       label: "Uploaded",
@@ -191,10 +241,18 @@ export default function DocumentsPage() {
       badge: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
       dot: "bg-emerald-500",
     },
+    failed: {
+      label: "Failed",
+      badge: "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300",
+      dot: "bg-red-500",
+    },
   };
 
   // Every success message in this page contains "successfully"; anything else is an error.
   const isSuccess = /successfully/i.test(message);
+
+  // Only one long-running action at a time
+  const busy = processingId !== null || generatingId !== null;
 
   const actionButton =
     "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50";
@@ -229,6 +287,16 @@ export default function DocumentsPage() {
           }`}
         >
           {message}
+        </p>
+      )}
+
+      {generatingId && (
+        <p
+          role="status"
+          className="mt-6 flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-700 dark:border-indigo-900/50 dark:bg-indigo-950/40 dark:text-indigo-300"
+        >
+          <Spinner className="h-4 w-4" />
+          Generating your quiz. This can take up to a minute, please keep this page open.
         </p>
       )}
 
@@ -276,6 +344,8 @@ export default function DocumentsPage() {
                 dot: "bg-neutral-400",
               };
             const isProcessingThis = processingId === document.id;
+            const isGeneratingThis = generatingId === document.id;
+            const isProcessed = document.processing_status === "processed";
 
             return (
               <li
@@ -307,6 +377,11 @@ export default function DocumentsPage() {
                         day: "numeric",
                       })}
                     </p>
+                    {document.processing_status === "failed" && document.error_message && (
+                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                        {document.error_message}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -314,26 +389,48 @@ export default function DocumentsPage() {
                   <button
                     type="button"
                     onClick={() => handleView(document)}
-                    disabled={processingId !== null}
+                    disabled={busy}
                     className={`${actionButton} border border-neutral-200 text-neutral-700 hover:bg-neutral-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800`}
                   >
                     View PDF
                   </button>
 
+                  {isProcessed && (
+                    <button
+                      type="button"
+                      onClick={() => handleGenerateQuiz(document)}
+                      disabled={busy}
+                      className={`${actionButton} bg-indigo-600 text-white hover:bg-indigo-500 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400`}
+                    >
+                      {isGeneratingThis && <Spinner className="h-3.5 w-3.5" />}
+                      {isGeneratingThis ? "Generating..." : "Generate quiz"}
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => handleProcess(document)}
-                    disabled={processingId !== null}
-                    className={`${actionButton} bg-indigo-600 text-white hover:bg-indigo-500 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400`}
+                    disabled={busy}
+                    className={`${actionButton} ${
+                      isProcessed
+                        ? "border border-neutral-200 text-neutral-700 hover:bg-neutral-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                        : "bg-indigo-600 text-white hover:bg-indigo-500 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400"
+                    }`}
                   >
                     {isProcessingThis && <Spinner className="h-3.5 w-3.5" />}
-                    {isProcessingThis ? "Processing..." : "Process PDF"}
+                    {isProcessingThis
+                      ? "Processing..."
+                      : document.processing_status === "failed"
+                        ? "Retry"
+                        : isProcessed
+                          ? "Reprocess"
+                          : "Process PDF"}
                   </button>
 
                   <button
                     type="button"
                     onClick={() => handleDelete(document)}
-                    disabled={processingId !== null}
+                    disabled={busy}
                     className={`${actionButton} text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40`}
                   >
                     Delete

@@ -1,3 +1,4 @@
+// 登录表单需要浏览器输入状态和提交事件，因此是客户端组件。
 "use client";
 
 import { FormEvent, useState } from "react";
@@ -8,6 +9,7 @@ import Logo from "@/app/components/Logo";
 import Spinner from "@/app/components/Spinner";
 import ThemeToggle from "@/app/components/ThemeToggle";
 
+// 登录页面：收集邮箱和密码，调用 Supabase Auth，并在成功后进入 dashboard。
 export default function LoginPage() {
   // Stores login form values
   const [email, setEmail] = useState("");
@@ -21,12 +23,13 @@ export default function LoginPage() {
   const router = useRouter();
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    // 阻止表单默认整页刷新，由 React handler 完成登录。
     event.preventDefault();
 
     setLoading(true);
     setMessage("");
 
-    // Create browser Supabase client
+    // 创建浏览器端 Supabase 客户端，并提交邮箱/密码凭据。
     const supabase = createClient();
 
     // Try to sign in with email and password
@@ -37,22 +40,24 @@ export default function LoginPage() {
 
     setLoading(false);
 
-    // Login failed
+    // 失败时显示 Supabase 返回的错误，不再执行跳转。
     if (error) {
       setMessage(error.message);
       return;
     }
 
-    // Login successful
+    // 登录成功后跳转，并刷新服务端组件，使其读取到更新后的会话 cookie。
     router.push("/dashboard");
     router.refresh();
   }
 
+  // 输入框复用的一组 Tailwind 样式，包含焦点态和暗色主题样式。
   const inputClass =
     "h-10 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-50 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20";
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 px-6 py-12 dark:bg-neutral-950">
+      {/* 页面顶部的主题开关。 */}
       <div className="fixed right-4 top-4">
         <ThemeToggle />
       </div>
@@ -69,6 +74,7 @@ export default function LoginPage() {
           </p>
         </div>
 
+        {/* 登录表单主体：邮箱、密码、错误消息和提交按钮。 */}
         <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-neutral-900/50">
           <form onSubmit={handleLogin} className="space-y-4">
             <div>

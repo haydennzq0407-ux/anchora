@@ -1,3 +1,4 @@
+// 文件选择、上传进度及 Supabase 浏览器 SDK 都在客户端操作。
 "use client";
 
 import { useState } from "react";
@@ -5,6 +6,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import Spinner from "@/app/components/Spinner";
 
+// 上传页面：选择 PDF，将文件写入 Storage，再创建 documents 元数据行。
 export default function UploadPage() {
   const [file, setFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
@@ -12,12 +14,15 @@ export default function UploadPage() {
 
   const supabase = createClient();
 
+  // 执行上传步骤；先检查文件，再验证用户，最后依次写 Storage 和数据库。
   async function handleUpload() {
+    // 没选文件时不继续执行上传。
     if (!file) {
       setMessage("Please select a PDF file.");
       return;
     }
 
+    // 前端 MIME 检查只改善用户体验，后端/Storage 仍应配置自己的安全校验。
     if (file.type !== "application/pdf") {
       setMessage("Only PDF files are allowed.");
       return;
@@ -28,6 +33,7 @@ export default function UploadPage() {
 
     try {
       // Get the currently logged-in user
+      // 取得 Supabase 当前用户，文件路径会放在该用户 ID 目录下。
       const {
         data: { user },
         error: userError,
@@ -40,12 +46,15 @@ export default function UploadPage() {
       }
 
       // Create a unique file name
+      // 时间戳加原文件名，降低同名文件互相覆盖的概率。
       const fileName = `${Date.now()}-${file.name}`;
 
       // Create the Storage path
+      // Storage 对象路径以用户 ID 分目录，方便访问策略按用户隔离。
       const filePath = `${user.id}/${fileName}`;
 
       // Upload the file to Supabase Storage
+      // 先上传实际文件到 study-documents bucket。
       const { error: uploadError } = await supabase.storage
         .from("study-documents")
         .upload(filePath, file);
@@ -57,6 +66,7 @@ export default function UploadPage() {
       }
 
       // Save file information into the documents table
+      // 文件上传成功后，再保存文件名、标题和 Storage path 等数据库元数据。
       const { error: databaseError } = await supabase
         .from("documents")
         .insert({
@@ -91,6 +101,7 @@ export default function UploadPage() {
     setIsUploading(false);
   }
 
+  // 该页面的成功消息都包含 successfully，用它切换提示颜色和辅助角色。
   const isSuccess = /successfully/i.test(message);
 
   return (
@@ -103,7 +114,7 @@ export default function UploadPage() {
       </p>
 
       <div className="mt-8 rounded-2xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900/50">
-        {/* The native file input covers the whole zone, so click and drag & drop both work. */}
+        {/* 透明的原生文件输入铺满虚线框，因此点击/拖入都由浏览器文件控件处理。 */}
         <div
           className={`relative flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-12 text-center transition ${
             file

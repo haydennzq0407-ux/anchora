@@ -1,15 +1,19 @@
+/* Tailwind 的三层入口：基础重置、可复用组件层、原子工具类。 */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* 浅色主题的设计令牌。变量以 HSL 的“色相 饱和度 明度”格式保存。 */
 @layer base {
   :root {
+    /* 页面、卡片、弹窗以及对应文字的颜色。 */
     --background: 0 0% 100%;
     --foreground: 0 0% 3.9%;
     --card: 0 0% 100%;
     --card-foreground: 0 0% 3.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 3.9%;
+    /* 主按钮、次按钮、弱化内容、强调状态和危险操作的颜色。 */
     --primary: 0 0% 9%;
     --primary-foreground: 0 0% 98%;
     --secondary: 0 0% 96.1%;
@@ -20,6 +24,7 @@
     --accent-foreground: 0 0% 9%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
+    /* 边框、输入框、键盘焦点环，以及图表使用的调色板。 */
     --border: 0 0% 89.8%;
     --input: 0 0% 89.8%;
     --ring: 0 0% 3.9%;
@@ -28,8 +33,10 @@
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
+    /* 卡片等圆角组件共用的默认圆角半径。 */
     --radius: 0.5rem;
   }
+  /* 暗色主题只需覆盖相同变量，使用这些变量的组件就会自动适配。 */
   .dark {
     --background: 0 0% 3.9%;
     --foreground: 0 0% 98%;
@@ -60,9 +67,11 @@
 
 @layer base {
   * {
+    /* 将 Tailwind 的 border-border 设计令牌应用到所有元素边框。 */
     @apply border-border;
   }
   body {
+    /* 页面正文使用当前主题的背景色与前景文字色。 */
     @apply bg-background text-foreground;
   }
 }

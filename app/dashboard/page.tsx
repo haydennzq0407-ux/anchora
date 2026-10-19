@@ -1,7 +1,10 @@
+// Suspense 在异步页面内容加载时展示占位布局。
 import { Suspense } from "react";
 import DashboardContent from "./DashboardContent";
 
+// Dashboard 的路由入口：内容就绪前显示骨架屏。
 export default function DashboardPage() {
+  // DashboardContent 尚未完成加载时显示下面的骨架屏。
   return (
     <Suspense
       fallback={
@@ -15,6 +18,7 @@ export default function DashboardPage() {
         </div>
       }
     >
+      {/* 异步读取用户资料并渲染 dashboard 主内容。 */}
       <DashboardContent />
     </Suspense>
   );

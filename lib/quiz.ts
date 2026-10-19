@@ -1,9 +1,11 @@
+// Zod 用于约束 AI 生成题目的结构。
 import { z } from "zod";
 import { chatJSON } from "./llm";
 
 export type Letter = "A" | "B" | "C" | "D";
 const LETTERS: Letter[] = ["A", "B", "C", "D"];
 
+// 一段可用于生成题目的原文片段及其数据库/页码/主题来源。
 export type QuizChunk = {
   id: string;
   content: string;
@@ -11,6 +13,7 @@ export type QuizChunk = {
   topic_id: string | null;
 };
 
+// AI 输出必须符合此结构，否则 chatJSON 会判定输出无效。
 const QuestionSchema = z.object({
   question: z.string().min(5),
   options: z.object({
@@ -33,6 +36,7 @@ export type QuizQuestion = GeneratedQuestion & {
   topic_name: string | null;
 };
 
+// 出题后可能因这些原因被质量检查拒绝；统计信息会按原因计数。
 export type RejectReason =
   | "evidence_too_short"
   | "evidence_not_in_passage"
@@ -42,6 +46,7 @@ export type RejectReason =
   | "answer_mismatch"
   | "llm_error";
 
+// 生成流程返回给调用方的运行统计。
 export type QuizStats = {
   requested: number;
   returned: number;
@@ -61,6 +66,7 @@ const MAX_CONSECUTIVE_LLM_ERRORS = 3;
 
 // 只保留文字和数字（去掉所有标点、空白，统一大小写），用来比较"引用是否真的出现在原文里"。
 // 不能把标点换成空格：中文没有词间空格，模型引用时漏掉一个句号就会匹配失败。
+// 标准化文字，供引用匹配和重复题检测使用；不保留标点与空格。
 export function normalizeText(text: string) {
   return text
     .normalize("NFKC")
@@ -72,6 +78,7 @@ export function normalizeText(text: string) {
  * 决定"先在哪些 chunk 出题"：前 count 个均匀分布在整份文档，
  * 之后的顺序继续往空隙里填。这样题目会覆盖全文，而不是只出自开头。
  */
+// 生成均匀覆盖文档 chunks 的访问次序，避免题目都集中在文档开头。
 export function visitOrder(length: number, count: number): number[] {
   const order: number[] = [];
   const seen = new Set<number>();
@@ -98,6 +105,7 @@ export function visitOrder(length: number, count: number): number[] {
 }
 
 // 打乱选项顺序，并同步更新正确答案的字母（模型倾向把答案放在 A/B）
+// 打乱选项，同时重算 correct_answer，避免正确选项长期固定在同一字母。
 export function shuffleOptions<
   T extends { options: Record<Letter, string>; correct_answer: Letter }
 >(question: T, random: () => number = Math.random): T {
@@ -127,6 +135,7 @@ const NOT_SELF_CONTAINED_PATTERNS = [
 ];
 
 // 检查一道题是否合格；合格返回 null，否则返回被拒绝的原因
+// 校验 AI 题目质量；返回第一个拒绝原因，全部通过时返回 null。
 export function checkQuestion(
   question: GeneratedQuestion,
   chunk: { content: string },
@@ -165,6 +174,7 @@ export function checkQuestion(
 
 type CallOptions = { model?: string; timeoutMs: number; attempts: number };
 
+// 让聊天模型基于一个 chunk 生成一道题，并明确要求 JSON schema 结构。
 async function generateOne(
   chunk: QuizChunk,
   topicName: string | null,
@@ -211,6 +221,7 @@ type Verdict = "match" | "mismatch" | "error";
 
 // 可选的二次校验：只给模型"引用的那句话"，让它重新作答，答案必须和出题时一致。
 // 注意区分"答案不一致"和"校验请求本身失败"：后者不能算成题目有问题。
+// 可选的二次答案复核；请求失败会返回 error，而不会误算成题目不正确。
 async function checkAnswer(
   question: GeneratedQuestion,
   { model, timeoutMs, attempts }: CallOptions
@@ -276,6 +287,7 @@ type Candidate =
  * 够数就停。chunk 不够时会回到同一个 chunk 再出题，并告诉模型避开已有的题。
  * 返回已通过校验的题（可能少于 count）和统计信息。
  */
+// 主生成流程：均匀选择素材、并行出题、过滤无效题，直到够数或达到预算。
 export async function generateQuiz({
   chunks,
   topicNames,
@@ -298,6 +310,7 @@ export async function generateQuiz({
     stoppedBecause: "max_calls",
   };
 
+  // 优先剔除页眉、短标题等太短素材；若全部太短，则退回使用所有 chunks。
   const usable = chunks.filter((c) => normalizeText(c.content).length >= MIN_PASSAGE_CHARS);
   const pool = usable.length > 0 ? usable : chunks;
 
@@ -317,6 +330,7 @@ export async function generateQuiz({
   const remainingMs = () => budgetMs - (Date.now() - startedAt);
 
   // 每次请求的超时都根据"剩余预算"现算，保证总耗时不会远超预算
+  // 每次模型请求的超时由固定上限和当前剩余预算共同决定。
   const optionsFor = (maxTimeoutMs: number): CallOptions => ({
     model,
     timeoutMs: Math.max(1_000, Math.min(maxTimeoutMs, remainingMs())),
@@ -327,6 +341,7 @@ export async function generateQuiz({
     stats.rejected[reason] = (stats.rejected[reason] ?? 0) + 1;
   };
 
+  // 处理一个 chunk：调用模型、检查题目，再按配置决定是否做答案复核。
   const runOne = async (chunk: QuizChunk, avoid: string[]): Promise<Candidate> => {
     const topicName = chunk.topic_id ? (topicNames.get(chunk.topic_id) ?? null) : null;
     const t0 = Date.now();
@@ -362,6 +377,7 @@ export async function generateQuiz({
     return { kind: "ok", chunk, generated, unverified: verdict === "error" };
   };
 
+  // 循环出题直到目标数量、调用上限、连续模型错误或时间预算触发。
   while (questions.length < count) {
     if (stats.calls >= maxCalls) {
       stats.stoppedBecause = "max_calls";
@@ -385,6 +401,7 @@ export async function generateQuiz({
     );
     stats.calls += waveSize;
 
+    // 同一波最多并发 width 个不同 chunk 的请求。
     const results = await Promise.all(
       wave.map((chunk) =>
         runOne(
@@ -424,6 +441,7 @@ export async function generateQuiz({
 
       const topicName = result.chunk.topic_id ? (topicNames.get(result.chunk.topic_id) ?? null) : null;
 
+      // 选项洗牌后再保存，同时补充来源 chunk、页码和主题信息。
       questions.push({
         ...shuffleOptions(result.generated),
         source_chunk_id: result.chunk.id,

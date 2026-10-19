@@ -1,16 +1,18 @@
+// 该按钮依赖浏览器中的主题状态，所以必须是客户端组件。
 "use client";
 
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 
+// 切换主题的按钮；className 用于让页面布局传入额外样式。
 export default function ThemeToggle({ className = "" }: { className?: string }) {
   const { resolvedTheme, setTheme } = useTheme();
 
-  // Wait until mounted: the real theme is only known on the client,
-  // rendering it earlier would cause a hydration mismatch.
+  // SSR 阶段不知道浏览器最终主题；等挂载后再渲染正确图标，避免 hydration 不一致。
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
+  // 根据解析后的实际主题决定按钮文案和图标。
   const isDark = mounted && resolvedTheme === "dark";
   const label = mounted
     ? isDark
@@ -18,6 +20,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
       : "Switch to dark mode"
     : "Toggle theme";
 
+  // 按钮点击时在系统当前解析的浅色/暗色主题之间切换。
   return (
     <button
       type="button"
@@ -26,6 +29,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
       title={label}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-50 ${className}`}
     >
+      {/* 挂载前显示占位；暗色时显示太阳（切回浅色），浅色时显示月亮（切到暗色）。 */}
       {!mounted ? (
         <span className="h-4 w-4" />
       ) : isDark ? (

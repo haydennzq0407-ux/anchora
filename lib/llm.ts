@@ -1,12 +1,15 @@
+// Zod schema 同时用于生成 JSON Schema 和校验模型返回结果。
 import { z } from "zod";
 
 const CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 // 在 .env.local 里设置 CHAT_MODEL 即可更换模型，不用改代码
+// 默认聊天模型来自环境变量；调用方可传 model 覆盖它。
 export const CHAT_MODEL = process.env.CHAT_MODEL;
 
 type Message = { role: "system" | "user"; content: string };
 
+// chatJSON 的泛型参数 T 让返回值类型与传入的 Zod schema 相对应。
 type ChatJSONOptions<T extends z.ZodType> = {
   name: string; // 给 JSON schema 起的名字，也用于日志
   schema: T; // 期望的输出结构（zod）
@@ -29,14 +32,17 @@ type Mode = "json_schema" | "json_object" | "prompt";
 const MODES: Mode[] = ["json_schema", "json_object", "prompt"];
 
 // 记住每个模型能用哪一档，避免之后每次都先失败一次
+// 模型名称 -> 已知可用的 JSON 输出模式，减少重复失败请求。
 const modeCache = new Map<string, Mode>();
 
+// Error 对象取 message，其余未知类型转成字符串用于日志。
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
 // 在 .env.local 里用 LLM_REASONING 控制推理模型的"思考"：off | low | medium | high
 // 不设置则不发送，保持模型默认行为。
+// 把环境配置转成 OpenRouter 可接受的 reasoning 参数；未识别值则不发送。
 function reasoningParam(): Record<string, unknown> | undefined {
   const setting = process.env.LLM_REASONING?.trim().toLowerCase();
 
@@ -49,11 +55,13 @@ function reasoningParam(): Record<string, unknown> | undefined {
 // 记住"不接受 reasoning 参数"的模型，之后不再发送
 const modelsWithoutReasoning = new Set<string>();
 
+// 指数退避重试前的异步等待。
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 // 把输出里的 JSON 找出来：先去掉 ```json 包裹，不行再截取第一个 { 到最后一个 }
+// 从模型文本中解析 JSON；模型有时会把 JSON 放在 Markdown 围栏里。
 function extractJSON(text: string): unknown {
   const stripped = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
 
@@ -72,6 +80,7 @@ function extractJSON(text: string): unknown {
 }
 
 // 非 json_schema 模式下，把 schema 写进系统提示词
+// 对不支持结构化输出的模型，把 JSON Schema 作为普通提示附加进去。
 function withSchemaInstruction(messages: Message[], jsonSchema: unknown): Message[] {
   const instruction =
     "\n\nReturn ONLY a JSON object, with no markdown and no commentary, " +
@@ -92,6 +101,7 @@ function withSchemaInstruction(messages: Message[], jsonSchema: unknown): Messag
  * 处理了：端点不支持某些参数（自动降级）、超时、429/5xx 重试、输出被截断、
  * JSON 解析失败、结构不符。
  */
+// 统一的模型 JSON 调用入口：尝试请求、解析输出并用 schema 做最终校验。
 export async function chatJSON<T extends z.ZodType>({
   name,
   schema,
@@ -102,6 +112,7 @@ export async function chatJSON<T extends z.ZodType>({
   model = CHAT_MODEL,
   timeoutMs = 90_000,
 }: ChatJSONOptions<T>): Promise<z.infer<T>> {
+  // API key 只在服务端读取，不能作为公开环境变量暴露给浏览器。
   const apiKey = process.env.OPENROUTER_API_KEY;
 
   if (!apiKey) {
@@ -114,6 +125,7 @@ export async function chatJSON<T extends z.ZodType>({
   let modeIndex = MODES.indexOf(modeCache.get(model) ?? "json_schema");
   let lastError: unknown = null;
 
+  // 最多进行 attempts 次请求；不支持某种参数时会在循环中降级模式。
   for (let attempt = 1; attempt <= attempts; attempt++) {
     const mode = MODES[modeIndex];
 
@@ -143,6 +155,7 @@ export async function chatJSON<T extends z.ZodType>({
         body.provider = { require_parameters: true };
       }
 
+      // 发送 OpenRouter chat completion 请求，AbortSignal 控制单次请求超时。
       const response = await fetch(CHAT_URL, {
         method: "POST",
         headers: {
@@ -190,6 +203,7 @@ export async function chatJSON<T extends z.ZodType>({
         throw Object.assign(error, { fatal: true });
       }
 
+      // 读取模型响应，取第一候选答案。
       const data = await response.json();
       const choice = data?.choices?.[0];
 
@@ -207,8 +221,10 @@ export async function chatJSON<T extends z.ZodType>({
         );
       }
 
+      // 有些 endpoint 返回文本，有些可能直接返回对象，因此分别处理。
       const parsedJson = typeof raw === "string" ? extractJSON(raw) : raw;
 
+      // safeParse 不会直接抛 Zod 异常，可将结构错误转成可读诊断信息。
       const result = schema.safeParse(parsedJson);
 
       if (!result.success) {

@@ -1,11 +1,14 @@
+// Zod 用于检查模型返回的主题目录结构。
 import { z } from "zod";
 import { chatJSON } from "./llm";
 
+// 主题名称列表，以及每个 chunk 对应到 topicNames 的数组下标。
 export type TopicAssignment = {
   topicNames: string[]; // 去重后的 topic 名称
   chunkTopic: number[]; // chunkTopic[i] = 第 i 个 chunk 属于 topicNames 里的第几个
 };
 
+// 主题模型输出：每个主题有名称，以及它在文档中开始的 chunk 序号。
 const OutlineSchema = z.object({
   topics: z
     .array(
@@ -28,17 +31,20 @@ function cleanName(name: string) {
  * 把模型返回的"每个 topic 从第几块开始"整理成"每个 chunk 属于哪个 topic"。
  * 是纯函数，不依赖网络，方便测试。
  */
+// 纯数据函数：把稀疏的主题起点展开成每个 chunk 的主题归属。
 export function buildAssignment(
   rawTopics: RawTopic[],
   chunkCount: number,
   fallbackName: string
 ): TopicAssignment {
   // 按起点排序，丢掉越界的，同一个起点只保留第一个
+  // 清理主题名、丢弃空名和越界起点，再按起点从小到大处理。
   const sorted = rawTopics
     .map((t) => ({ name: cleanName(t.name), start: t.start_chunk }))
     .filter((t) => t.name.length > 0 && t.start < chunkCount)
     .sort((a, b) => a.start - b.start);
 
+  // segments 是去掉重复起点后的主题分段表。
   const segments: { name: string; start: number }[] = [];
 
   for (const topic of sorted) {
@@ -72,6 +78,7 @@ export function buildAssignment(
     return index;
   });
 
+  // pointer 指向当前 chunk 所属的分段主题。
   const chunkTopic: number[] = [];
   let pointer = 0;
 
@@ -89,17 +96,21 @@ export function buildAssignment(
  * 给文档的每个 chunk 分配 topic：做成"目录"发给模型，一次调用搞定。
  * 失败时不会抛错，而是退化为"整份文档一个 topic"，保证 topic_id 永远有值。
  */
+// 调用模型从文档各 chunk 的开头生成目录，并把主题分配给每个 chunk。
 export async function assignTopics(
   chunks: { content: string }[],
   fallbackName: string
 ): Promise<TopicAssignment> {
   // 文档越长，每块摘录越短，保证"目录"总长度可控
+  // 按 chunk 数动态缩短每段摘录，尽量将总提示控制在约 30,000 字符内。
   const excerptLength = Math.max(60, Math.min(200, Math.floor(30_000 / chunks.length)));
 
+  // 为每个 chunk 编号并截取开头文字，拼成发给模型的文档大纲。
   const outline = chunks
     .map((chunk, i) => `[${i}] ${chunk.content.replace(/\s+/g, " ").slice(0, excerptLength)}`)
     .join("\n");
 
+  // 主题分类不是核心阻塞点；模型失败时会在 catch 中使用单一兜底主题。
   try {
     const result = await chatJSON({
       name: "document_topics",

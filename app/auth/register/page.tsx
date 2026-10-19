@@ -1,3 +1,4 @@
+// 注册过程依赖表单 state、事件处理和客户端导航，因此使用客户端组件。
 "use client";
 
 import { FormEvent, useState } from "react";
@@ -8,6 +9,7 @@ import Logo from "@/app/components/Logo";
 import Spinner from "@/app/components/Spinner";
 import ThemeToggle from "@/app/components/ThemeToggle";
 
+// 注册页面：收集个人资料与登录凭据，调用 Supabase Auth 创建用户。
 export default function RegisterPage() {
   // Stores form input values
   const [username, setUsername] = useState("");
@@ -24,12 +26,13 @@ export default function RegisterPage() {
 
   async function handleRegister(event: FormEvent<HTMLFormElement>) {
     // Prevent the browser from refreshing the page
+    // 交由 React handler 处理表单提交，避免浏览器整页刷新。
     event.preventDefault();
 
     setLoading(true);
     setMessage("");
 
-    // Create the Supabase browser client
+    // 创建浏览器端 Supabase 客户端，然后向 Supabase Auth 发送注册请求。
     const supabase = createClient();
 
     // Send registration request to Supabase Auth
@@ -37,7 +40,7 @@ export default function RegisterPage() {
       email,
       password,
 
-      // Extra information stored in user metadata
+      // username 与 full_name 会作为 Auth 用户 metadata 一起保存。
       options: {
         data: {
           username,
@@ -49,35 +52,35 @@ export default function RegisterPage() {
     // Stop loading
     setLoading(false);
 
-    // Handle Supabase error
+    // 注册失败时显示错误并结束处理。
     if (error) {
       setMessage(error.message);
       return;
     }
 
-    // If Supabase immediately creates a session,
-    // go directly to the dashboard.
+    // 若 Supabase 立即建立会话，说明用户可以直接登录，跳到 dashboard。
     if (data.session) {
       router.push("/dashboard");
       router.refresh();
       return;
     }
 
-    // If email confirmation is enabled,
-    // the user needs to check their email first.
+    // 若启用邮箱验证且尚无 session，提示用户先到邮箱确认账户。
     setMessage(
       "Registration successful. Please check your email to confirm your account."
     );
   }
 
+  // 所有输入框共用的外观样式。
   const inputClass =
     "h-10 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-50 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20";
 
-  // Only the success message contains this text; everything else is an error.
+  // 用成功提示的固定前缀区分绿色成功状态和红色错误状态。
   const isSuccess = message.startsWith("Registration successful");
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 px-6 py-12 dark:bg-neutral-950">
+      {/* 页面顶部的主题开关。 */}
       <div className="fixed right-4 top-4">
         <ThemeToggle />
       </div>
@@ -94,6 +97,7 @@ export default function RegisterPage() {
           </p>
         </div>
 
+        {/* 注册表单主体：用户名、姓名、邮箱、密码及提示消息。 */}
         <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-neutral-900/50">
           <form onSubmit={handleRegister} className="space-y-4">
             <div>

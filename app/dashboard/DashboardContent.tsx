@@ -1,29 +1,36 @@
+// 站内导航、服务端重定向、Supabase 服务端客户端及语义搜索组件。
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import SemanticSearch from "./SemanticSearch";
 
+// Dashboard 主内容：验证登录状态，读取个人资料，展示搜索和功能入口。
 export default async function DashboardContent() {
   // Create the Supabase server client
   const supabase = await createClient();
 
   // Check whether the current request has a valid authenticated user
+  // 从当前会话读取并验证 JWT claims。
   const { data, error } = await supabase.auth.getClaims();
 
   // If there is no valid authentication, go back to login
+  // token 无效或没有 claims 时，在服务端跳转到登录页。
   if (error || !data?.claims) {
     redirect("/auth/login");
   }
 
   // Get the authenticated user's ID
+  // JWT 的 sub 字段是当前 Auth 用户 ID。
   const userId = data.claims.sub;
 
   // Make sure the user ID exists
+  // 没有用户 ID 时无法读取个人资料，也要求用户重新登录。
   if (!userId) {
     redirect("/auth/login");
   }
 
   // Get the user's profile from the database
+  // 只读取欢迎页需要展示的 username 和 full_name。
   const {
     data: profile,
     error: profileError,
@@ -34,6 +41,7 @@ export default async function DashboardContent() {
     .single();
 
   // Show an error if the profile cannot be loaded
+  // 查询失败时显示错误卡片，避免继续访问不存在的 profile 字段。
   if (profileError) {
     return (
       <div className="rounded-2xl border border-red-200 bg-red-50 p-6 dark:border-red-900/50 dark:bg-red-950/40">
@@ -47,6 +55,7 @@ export default async function DashboardContent() {
     );
   }
 
+  // 有全名则优先称呼全名，否则用用户名。
   const name = profile.full_name || profile.username;
 
   return (
@@ -61,8 +70,10 @@ export default async function DashboardContent() {
         Your AI-powered adaptive study assistant.
       </p>
 
+      {/* 可在已处理文档的片段中进行语义搜索。 */}
       <SemanticSearch />
 
+      {/* 上传与文档管理是可用入口；测验和问答卡片目前标为 Coming soon。 */}
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <Link
           href="/dashboard/upload"
