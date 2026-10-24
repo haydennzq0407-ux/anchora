@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -17,8 +17,9 @@ type Document = {
   created_at: string;
 };
 
-// How many questions to request when generating a quiz
-const QUIZ_QUESTION_COUNT = 5;
+// Question counts the user can choose from (the API accepts 1-10)
+const QUIZ_COUNT_OPTIONS = [3, 5, 10] as const;
+const DEFAULT_QUIZ_COUNT = 5;
 
 export default function DocumentsPage() {
   const [documents, setDocuments] = useState<Document[]>([]);
@@ -26,10 +27,23 @@ export default function DocumentsPage() {
   const [message, setMessage] = useState("");
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [generatingId, setGeneratingId] = useState<string | null>(null);
+  // Chosen number of questions per document (falls back to the default)
+  const [questionCounts, setQuestionCounts] = useState<Record<string, number>>({});
 
   const router = useRouter();
 
   const supabase = createClient();
+
+  // With cacheComponents, Next.js keeps this page mounted but hidden (React Activity) while
+  // the user is on another route, so its state survives. Reset the temporary "busy" and
+  // banner state when the page is hidden, otherwise coming back from the quiz page would
+  // still show "Generating...". useLayoutEffect makes the reset run before the page is hidden.
+  useLayoutEffect(() => {
+    return () => {
+      setGeneratingId(null);
+      setMessage("");
+    };
+  }, []);
 
   useEffect(() => {
     loadDocuments();
@@ -201,7 +215,7 @@ export default function DocumentsPage() {
         },
         body: JSON.stringify({
           documentId: document.id,
-          count: QUIZ_QUESTION_COUNT,
+          count: questionCounts[document.id] ?? DEFAULT_QUIZ_COUNT,
         }),
       });
 
@@ -296,7 +310,7 @@ export default function DocumentsPage() {
           className="mt-6 flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-700 dark:border-indigo-900/50 dark:bg-indigo-950/40 dark:text-indigo-300"
         >
           <Spinner className="h-4 w-4" />
-          Generating your quiz. This can take up to a minute, please keep this page open.
+          Generating your {questionCounts[generatingId] ?? DEFAULT_QUIZ_COUNT}-question quiz. This can take a minute or more, please keep this page open.
         </p>
       )}
 
@@ -396,15 +410,36 @@ export default function DocumentsPage() {
                   </button>
 
                   {isProcessed && (
-                    <button
-                      type="button"
-                      onClick={() => handleGenerateQuiz(document)}
-                      disabled={busy}
-                      className={`${actionButton} bg-indigo-600 text-white hover:bg-indigo-500 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400`}
-                    >
-                      {isGeneratingThis && <Spinner className="h-3.5 w-3.5" />}
-                      {isGeneratingThis ? "Generating..." : "Generate quiz"}
-                    </button>
+                    <>
+                      <select
+                        aria-label={`Number of questions for ${document.title}`}
+                        value={questionCounts[document.id] ?? DEFAULT_QUIZ_COUNT}
+                        onChange={(event) =>
+                          setQuestionCounts((current) => ({
+                            ...current,
+                            [document.id]: Number(event.target.value),
+                          }))
+                        }
+                        disabled={busy}
+                        className="h-8 rounded-lg border border-neutral-200 bg-white px-2 text-xs font-medium text-neutral-700 transition disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
+                      >
+                        {QUIZ_COUNT_OPTIONS.map((option) => (
+                          <option key={option} value={option}>
+                            {option} questions
+                          </option>
+                        ))}
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={() => handleGenerateQuiz(document)}
+                        disabled={busy}
+                        className={`${actionButton} bg-indigo-600 text-white hover:bg-indigo-500 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400`}
+                      >
+                        {isGeneratingThis && <Spinner className="h-3.5 w-3.5" />}
+                        {isGeneratingThis ? "Generating..." : "Generate quiz"}
+                      </button>
+                    </>
                   )}
 
                   <button
