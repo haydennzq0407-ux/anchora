@@ -1,8 +1,6 @@
-// 用于生成 JSON HTTP 响应。
 import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
-// 判分 schema 与纯判分逻辑集中在 lib/grading.ts。
 import {
   GradingError,
   SubmitSchema,
@@ -12,17 +10,15 @@ import {
   type GradableQuestion,
 } from "@/lib/grading";
 
-// 统一错误响应格式，避免每个分支重复组装 JSON。
 function fail(error: string, status: number) {
   return NextResponse.json({ success: false, error }, { status });
 }
 
 export async function POST(request: Request) {
   try {
-    // 使用当前请求会话创建服务端 Supabase 客户端。
     const supabase = await createClient();
 
-    // 1. 验证当前用户，未登录则不能提交测验答案。
+    // 1. 登录检查
     const {
       data: { user },
       error: authError,
@@ -32,7 +28,7 @@ export async function POST(request: Request) {
       return fail("Please log in first.", 401);
     }
 
-    // 2. 解析并用 Zod schema 校验 quizId、开始时间和每道题的选项。
+    // 2. 校验请求格式
     const body = await request.json().catch(() => null);
     const parsed = SubmitSchema.safeParse(body);
 
@@ -42,10 +38,10 @@ export async function POST(request: Request) {
 
     const { quizId, answers, startedAt: rawStartedAt } = parsed.data;
 
-    // 3. 查询测验时同时检查 user_id，确保用户只能提交自己的测验。
+    // 3. 确认 quiz 属于当前用户
     const { data: quiz, error: quizError } = await supabase
       .from("quizzes")
-      .select("id")
+      .select("id, document_id")
       .eq("id", quizId)
       .eq("user_id", user.id)
       .maybeSingle();
@@ -59,7 +55,7 @@ export async function POST(request: Request) {
       return fail("Quiz not found.", 404);
     }
 
-    // 4. 从数据库读取官方答案；正确答案只用于服务端判分，不相信前端上报正误。
+    // 4. 读取题目和正确答案（只在服务端用来判分）
     const { data: rows, error: questionsError } = await supabase
       .from("questions")
       .select("id, position, topic_id, topic_name, correct_answer, explanation, evidence_quote, source_chunk_id")
@@ -70,7 +66,7 @@ export async function POST(request: Request) {
       return fail("Unable to retrieve the quiz questions.", 500);
     }
 
-    // 5. 根据题目的来源 chunk 查 PDF 页码；页码只用于结果展示，失败时允许留空。
+    // 5. 查题目来源页码（非关键信息，查不到就留空）
     const chunkIds = rows
       .map((row: { source_chunk_id: string | null }) => row.source_chunk_id)
       .filter((id: string | null): id is string => Boolean(id));
@@ -92,7 +88,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // 转换成判分函数所需的结构，并从 pageByChunk 补上来源页码。
     const questions: GradableQuestion[] = rows.map(
       (row: GradableQuestion & { source_chunk_id: string | null }) => ({
         id: row.id,
@@ -106,7 +101,7 @@ export async function POST(request: Request) {
       })
     );
 
-    // 6. 判分：检查每题只答一次、答案属于本测验，并且所有题目都已作答。
+    // 6. 判分
     let graded;
 
     try {
@@ -118,11 +113,9 @@ export async function POST(request: Request) {
       throw error;
     }
 
-    // 7. 保存一次测验尝试汇总，以及每道题的作答明细。
+    // 7. 保存作答记录（mastery 算法之后就基于这些记录计算）
     const completedAt = new Date();
-    // 客户端开始时间仅在合理范围内采用，否则使用服务器当前时间。
     const startedAt = resolveStartedAt(rawStartedAt, completedAt);
-    // 把正确数换算成保留一位小数的百分比。
     const percent = scorePercent(graded.score, graded.total);
 
     const { data: attempt, error: attemptError } = await supabase
@@ -148,6 +141,7 @@ export async function POST(request: Request) {
       graded.results.map((r) => ({
         attempt_id: attempt.id,
         user_id: user.id,
+        document_id: quiz.document_id,
         question_id: r.id,
         topic_id: r.topic_id,
         topic_name: r.topic_name,
@@ -159,12 +153,12 @@ export async function POST(request: Request) {
 
     if (answersError) {
       console.error("Insert quiz answers failed:", answersError);
-      // 明细保存失败时删除汇总记录，避免只留下总分却没有逐题结果。
+      // 避免留下"有总分却没有明细"的残缺记录
       await supabase.from("quiz_attempts").delete().eq("id", attempt.id);
       return fail("Failed to save your answers.", 500);
     }
 
-    // 8. 用户提交后才返回正确答案、解析和证据引用，用于查看测验反馈。
+    // 8. 返回结果：此时才公开正确答案、解析和引用原文
     return NextResponse.json({
       success: true,
       attemptId: attempt.id,
@@ -184,7 +178,6 @@ export async function POST(request: Request) {
       })),
     });
   } catch (error) {
-    // 记录内部详细错误，客户端只收到通用错误文案。
     console.error("Quiz submit error:", error);
     return fail("An unexpected error occurred while submitting your answers.", 500);
   }

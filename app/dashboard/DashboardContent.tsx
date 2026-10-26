@@ -91,7 +91,7 @@ export default async function DashboardContent() {
             <span className="transition group-hover:translate-x-0.5" aria-hidden="true">→</span>
           </h2>
           <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-            Add a new PDF to your study library.
+            Add a new PDF or Word document to your study library.
           </p>
         </Link>
 

@@ -179,20 +179,20 @@ export default function DocumentsPage() {
         const result = await response.json();
 
         if (!response.ok) {
-          setMessage(result.error || "Failed to process PDF.");
+          setMessage(result.error || "Failed to process the document.");
           return;
         }
 
-        console.log("Processed PDF:", result);
+        console.log("Processed document:", result);
 
         setMessage(
-          `PDF processed successfully. Created ${result.chunkCount} chunks across ${result.topicCount} topics.`
+          `Document processed successfully. Created ${result.chunkCount} chunks across ${result.topicCount} topics.`
         );
 
         await loadDocuments();
       } catch (error) {
         console.error(error);
-        setMessage("Failed to process PDF.");
+        setMessage("Failed to process the document.");
       } finally {
         setProcessingId(null);
       }
@@ -343,7 +343,7 @@ export default function DocumentsPage() {
             href="/dashboard/upload"
             className="mt-5 inline-flex h-9 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400"
           >
-            Upload your first PDF
+            Upload your first document
           </Link>
         </div>
       )}
@@ -406,7 +406,7 @@ export default function DocumentsPage() {
                     disabled={busy}
                     className={`${actionButton} border border-neutral-200 text-neutral-700 hover:bg-neutral-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800`}
                   >
-                    View PDF
+                    {document.file_type === "docx" ? "Download" : "View PDF"}
                   </button>
 
                   {isProcessed && (
@@ -441,26 +441,6 @@ export default function DocumentsPage() {
                       </button>
                     </>
                   )}
-
-                  <button
-                    type="button"
-                    onClick={() => handleProcess(document)}
-                    disabled={busy}
-                    className={`${actionButton} ${
-                      isProcessed
-                        ? "border border-neutral-200 text-neutral-700 hover:bg-neutral-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800"
-                        : "bg-indigo-600 text-white hover:bg-indigo-500 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400"
-                    }`}
-                  >
-                    {isProcessingThis && <Spinner className="h-3.5 w-3.5" />}
-                    {isProcessingThis
-                      ? "Processing..."
-                      : document.processing_status === "failed"
-                        ? "Retry"
-                        : isProcessed
-                          ? "Reprocess"
-                          : "Process PDF"}
-                  </button>
 
                   <button
                     type="button"

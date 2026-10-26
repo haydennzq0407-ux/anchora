@@ -7,7 +7,7 @@ import ThemeToggle from "./components/ThemeToggle";
 const features = [
   {
     title: "Upload materials",
-    description: "Bring your PDFs together in one organised study library.",
+    description: "Bring your documents together in one organised study library.",
     paths: ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "M17 8l-5-5-5 5", "M12 3v12"],
   },
   {
