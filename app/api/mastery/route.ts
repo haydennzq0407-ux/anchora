@@ -5,6 +5,7 @@ import {
   DEFAULT_MASTERY_OPTIONS,
   buildReviewPlan,
   computeMastery,
+  summarizeAttempts,
   type TopicMastery,
 } from "@/lib/mastery";
 
@@ -17,6 +18,9 @@ const MAX_ANSWERS = 1000;
 function fail(error: string, status: number) {
   return NextResponse.json({ success: false, error }, { status });
 }
+
+// 最多返回多少次作答用于趋势图
+const MAX_HISTORY = 30;
 
 // 某份文档里每个 topic 的掌握程度：GET /api/mastery?documentId=...
 export async function GET(request: Request) {
@@ -69,7 +73,7 @@ export async function GET(request: Request) {
     // 这份文档的所有作答，取最新的 MAX_ANSWERS 条
     const { data: answers, error: answersError } = await supabase
       .from("quiz_answers")
-      .select("topic_name, is_correct, answered_at")
+      .select("attempt_id, question_id, topic_name, is_correct, answered_at")
       .eq("user_id", user.id)
       .eq("document_id", document.id)
       .order("answered_at", { ascending: false })
@@ -80,8 +84,33 @@ export async function GET(request: Request) {
       return fail("Unable to retrieve your answers.", 500);
     }
 
-    const rows: { topic_name: string | null; is_correct: boolean; answered_at: string }[] =
-      answers ?? [];
+    // 学生报告为“答案有误”的题：这些题可能本身就是错的，不应拉低 mastery
+    const { data: reports, error: reportsError } = await supabase
+      .from("question_reports")
+      .select("question_id")
+      .eq("user_id", user.id)
+      .eq("reason", "wrong_answer")
+      .limit(MAX_ANSWERS);
+
+    if (reportsError) {
+      console.error("Reports query failed:", reportsError);
+      return fail("Unable to retrieve your reports.", 500);
+    }
+
+    const reportedQuestionIds = new Set<string>(
+      (reports ?? []).map((r: { question_id: string }) => r.question_id)
+    );
+
+    const fetched: {
+      attempt_id: string;
+      question_id: string;
+      topic_name: string | null;
+      is_correct: boolean;
+      answered_at: string;
+    }[] = answers ?? [];
+
+    const rows = fetched.filter((row) => !reportedQuestionIds.has(row.question_id));
+    const excludedReported = fetched.length - rows.length;
 
     const masteries = computeMastery(
       rows.map((row) => ({
@@ -114,6 +143,14 @@ export async function GET(request: Request) {
     const answered = rows.length;
     const correct = rows.filter((row) => row.is_correct).length;
 
+    const history = summarizeAttempts(
+      rows.map((row) => ({
+        attemptId: row.attempt_id,
+        isCorrect: row.is_correct,
+        answeredAt: row.answered_at,
+      }))
+    ).slice(-MAX_HISTORY);
+
     return NextResponse.json({
       success: true,
       documentId: document.id,
@@ -121,13 +158,15 @@ export async function GET(request: Request) {
         answered,
         correct,
         accuracy: answered > 0 ? Math.round((correct / answered) * 1000) / 1000 : null,
-        truncated: answered >= MAX_ANSWERS,
+        truncated: fetched.length >= MAX_ANSWERS,
+        excludedReported,
       },
       topics: masteries.map(decorate),
       review: plan.review.map(decorate),
       tentative: plan.tentative.map(decorate),
       mastered: plan.mastered.map(decorate),
       notPractised,
+      history,
       parameters: DEFAULT_MASTERY_OPTIONS,
     });
   } catch (error) {

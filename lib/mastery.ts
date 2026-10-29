@@ -161,3 +161,40 @@ export function buildReviewPlan(masteries: TopicMastery[]): ReviewPlan {
 
   return { review, tentative, mastered };
 }
+
+export type AttemptSummary = {
+  attemptId: string;
+  completedAt: string; // 该次作答中最晚的作答时间
+  correct: number;
+  total: number;
+  scorePercent: number; // 百分制，保留一位小数
+};
+
+/** 按“每次作答”汇总正确率，用于画趋势图。结果按时间从早到晚排列。 */
+export function summarizeAttempts(
+  answers: { attemptId: string; isCorrect: boolean; answeredAt: string }[]
+): AttemptSummary[] {
+  const groups = new Map<string, { correct: number; total: number; completedAt: string }>();
+
+  for (const answer of answers) {
+    const group = groups.get(answer.attemptId) ?? { correct: 0, total: 0, completedAt: answer.answeredAt };
+
+    group.total += 1;
+    if (answer.isCorrect) group.correct += 1;
+    if (Date.parse(answer.answeredAt) > Date.parse(group.completedAt)) {
+      group.completedAt = answer.answeredAt;
+    }
+
+    groups.set(answer.attemptId, group);
+  }
+
+  return [...groups.entries()]
+    .map(([attemptId, g]) => ({
+      attemptId,
+      completedAt: g.completedAt,
+      correct: g.correct,
+      total: g.total,
+      scorePercent: Math.round((g.correct / g.total) * 1000) / 10,
+    }))
+    .sort((a, b) => Date.parse(a.completedAt) - Date.parse(b.completedAt));
+}
