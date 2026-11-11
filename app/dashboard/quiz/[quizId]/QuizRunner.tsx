@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import Spinner from "@/app/components/Spinner";
 
 type Letter = "A" | "B" | "C" | "D";
@@ -75,6 +76,11 @@ export default function QuizRunner({ quizId }: { quizId: string }) {
   // 开始作答的时间，提交时一起发给服务器，用来统计作答时长。
   // 在 effect 里设置而不是渲染时设置，避免渲染阶段读取当前时间。
   const startedAtRef = useRef<string | null>(null);
+
+  // Where the student came from decides where "Done" and the back links lead
+  const fromChat = useSearchParams()?.get("from") === "chat";
+  const backHref = fromChat ? "/dashboard/chat" : "/dashboard/documents";
+  const backLabel = fromChat ? "Back to chat" : "Back to documents";
 
   useEffect(() => {
     let cancelled = false;
@@ -201,8 +207,8 @@ export default function QuizRunner({ quizId }: { quizId: string }) {
         <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">
           {loadError || "Unable to load this quiz."}
         </p>
-        <Link href="/dashboard/documents" className={`${secondaryButton} mt-5`}>
-          Back to documents
+        <Link href={backHref} className={`${secondaryButton} mt-5`}>
+          {backLabel}
         </Link>
       </div>
     );
@@ -214,8 +220,8 @@ export default function QuizRunner({ quizId }: { quizId: string }) {
         <p className="text-sm font-medium text-neutral-900 dark:text-neutral-50">
           This quiz has no questions.
         </p>
-        <Link href="/dashboard/documents" className={`${secondaryButton} mt-5`}>
-          Back to documents
+        <Link href={backHref} className={`${secondaryButton} mt-5`}>
+          {backLabel}
         </Link>
       </div>
     );
@@ -231,10 +237,10 @@ export default function QuizRunner({ quizId }: { quizId: string }) {
   return (
     <div>
       <Link
-        href="/dashboard/documents"
+        href={backHref}
         className="text-sm text-neutral-500 transition hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-50"
       >
-        &larr; Back to documents
+        &larr; {backLabel}
       </Link>
 
       <h1 className="mt-3 text-2xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-50">
@@ -275,7 +281,7 @@ export default function QuizRunner({ quizId }: { quizId: string }) {
               <button type="button" onClick={handleTryAgain} className={primaryButton}>
                 Try again
               </button>
-              <Link href="/dashboard/documents" className={secondaryButton}>
+              <Link href={backHref} className={secondaryButton}>
                 Done
               </Link>
             </div>

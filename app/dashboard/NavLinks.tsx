@@ -8,7 +8,6 @@ const links = [
   { href: "/dashboard/documents", label: "Documents" },
   { href: "/dashboard/chat", label: "Chat" },
   { href: "/dashboard/progress", label: "Progress" },
-  { href: "/dashboard/upload", label: "Upload" },
 ];
 
 export default function NavLinks() {

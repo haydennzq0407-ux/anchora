@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     }
 
     const questions: GradableQuestion[] = rows.map(
-      (row: GradableQuestion & { source_chunk_id: string | null }) => ({
+      (row: Omit<GradableQuestion, "source_page_number"> & { source_chunk_id: string | null }) => ({
         id: row.id,
         position: row.position,
         topic_id: row.topic_id,

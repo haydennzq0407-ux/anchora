@@ -5,7 +5,6 @@ import { generateEmbedding } from "@/lib/openrouter";
 import {
   ChatRequestSchema,
   TOP_K,
-  analyzeMessage,
   buildAnswerMessages,
   buildRewriteMessages,
   buildSources,
@@ -17,6 +16,8 @@ import {
   type ModelMessage,
   type RetrievedChunk,
 } from "@/lib/chat";
+import { buildProgressText, buildTopicsText, routeMessage, type TopicRef } from "@/lib/assistant";
+import { MasteryDataError, loadMastery } from "@/lib/mastery-data";
 
 export const maxDuration = 60;
 
@@ -25,9 +26,12 @@ function fail(error: string, status: number) {
 }
 
 /**
- * 针对一份文档的问答。
+ * 聊天助手。
  * 请求：{ documentId, messages: [{ role: "user" | "assistant", content }] }，最后一条必须是用户的。
- * 响应：每行一个 JSON 事件（status、sources、delta、done、error），所以可以边生成边显示。
+ * 先判断用户想做什么（问文档、改写上一个答案、查进度、列主题、出题、其他），再分别处理。
+ * 响应：每行一个 JSON 事件（status、card、sources、delta、done、error），所以可以边生成边显示。
+ *
+ * 出题在这里永远只是“提议”：返回一张确认卡片，用户点了确认，界面才会去调用出题接口。
  * 对话历史由浏览器每次带上来，服务器不保存任何聊天内容。
  */
 export async function POST(request: Request) {
@@ -72,7 +76,21 @@ export async function POST(request: Request) {
     return fail("This document has not finished processing.", 400);
   }
 
-  // ---- 3. 流式输出：检索和生成都在流里面，出错时发 error 事件 ----
+  // 这份文档的 topic：用来校验出题请求，也用来回答“有哪些主题”。按名字排序，保证编号列表稳定。
+  const { data: topicRows, error: topicsError } = await supabase
+    .from("topics")
+    .select("id, name")
+    .eq("document_id", document.id)
+    .order("name", { ascending: true });
+
+  if (topicsError) {
+    console.error("[chat] topic query failed:", topicsError);
+    return fail("Unable to retrieve the document topics.", 500);
+  }
+
+  const topics: TopicRef[] = (topicRows ?? []).map((t: { id: string; name: string }) => ({ id: t.id, name: t.name }));
+
+  // ---- 3. 流式输出：判断意图、执行、回答都在流里面，出错时发 error 事件 ----
   const history = prepareHistory(messages);
   const abort = new AbortController();
   request.signal.addEventListener("abort", () => abort.abort());
@@ -89,20 +107,64 @@ export async function POST(request: Request) {
         }
       };
 
+      // 不需要再调用模型的回答：一次性发出文字
+      const sendText = (text: string) => {
+        send({ type: "status", stage: "answering" });
+        send({ type: "delta", text });
+      };
+
       try {
-        send({ type: "status", stage: "searching" });
+        send({ type: "status", stage: "thinking" });
 
-        // 先判断这句话是什么：是在问文档，还是只是要改写上一个答案（翻译、缩短……）
-        const analysis = await analyzeMessage(history);
+        const route = await routeMessage(history, topics);
 
+        // ---------- 不需要搜索文档的几种请求 ----------
+        if (route.action === "get_progress") {
+          const data = await loadMastery(supabase, user.id, document.id);
+          sendText(buildProgressText(route.reply, data));
+          send({ type: "card", card: { kind: "link", href: "/dashboard/progress", label: "Open the full progress page" } });
+          send({ type: "done" });
+          return;
+        }
+
+        if (route.action === "list_topics") {
+          sendText(buildTopicsText(route.reply, topics));
+          send({ type: "done" });
+          return;
+        }
+
+        if (route.action === "generate_quiz") {
+          sendText(route.reply || "Okay, I can make that quiz for you.");
+          send({
+            type: "card",
+            card: {
+              kind: "confirm_quiz",
+              count: route.count,
+              topicId: route.topic?.id ?? null,
+              topicName: route.topic?.name ?? null,
+            },
+          });
+          send({ type: "done" });
+          return;
+        }
+
+        if (route.action === "none") {
+          sendText(route.reply);
+          send({ type: "done" });
+          return;
+        }
+
+        // ---------- 需要模型写回答的两种请求 ----------
         let answerMessages: ModelMessage[];
 
-        if (analysis.kind === "about_previous_answer") {
+        if (route.action === "rewrite_previous_answer") {
           // 不检索文档，直接改写上一个答案
           send({ type: "status", stage: "answering", basis: "previous_answer" });
           answerMessages = buildRewriteMessages(history);
         } else {
-          const embedding = await generateEmbedding(analysis.searchQuery);
+          send({ type: "status", stage: "searching" });
+
+          const embedding = await generateEmbedding(route.searchQuery);
 
           const { data: found, error: searchError } = await supabase.rpc("match_chunks_in_document", {
             query_embedding: embedding,
@@ -136,10 +198,7 @@ export async function POST(request: Request) {
 
         let produced = false;
 
-        for await (const text of streamChatCompletion({
-          messages: answerMessages,
-          signal: abort.signal,
-        })) {
+        for await (const text of streamChatCompletion({ messages: answerMessages, signal: abort.signal })) {
           produced = true;
           send({ type: "delta", text });
         }
@@ -153,7 +212,7 @@ export async function POST(request: Request) {
       } catch (error) {
         if (!abort.signal.aborted) {
           console.error("[chat] failed:", error);
-          send({ type: "error", message: friendlyError(error) });
+          send({ type: "error", message: error instanceof MasteryDataError ? error.message : friendlyError(error) });
         }
       } finally {
         try {

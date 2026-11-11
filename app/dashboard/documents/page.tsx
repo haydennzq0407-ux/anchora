@@ -2,9 +2,7 @@
 
 import { useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import Spinner from "@/app/components/Spinner";
 
 type Document = {
   id: string;
@@ -17,30 +15,16 @@ type Document = {
   created_at: string;
 };
 
-// Question counts the user can choose from (the API accepts 1-10)
-const QUIZ_COUNT_OPTIONS = [3, 5, 10] as const;
-const DEFAULT_QUIZ_COUNT = 5;
-
 export default function DocumentsPage() {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
-  const [processingId, setProcessingId] = useState<string | null>(null);
-  const [generatingId, setGeneratingId] = useState<string | null>(null);
-  // Chosen number of questions per document (falls back to the default)
-  const [questionCounts, setQuestionCounts] = useState<Record<string, number>>({});
-
-  const router = useRouter();
-
   const supabase = createClient();
 
   // With cacheComponents, Next.js keeps this page mounted but hidden (React Activity) while
-  // the user is on another route, so its state survives. Reset the temporary "busy" and
-  // banner state when the page is hidden, otherwise coming back from the quiz page would
-  // still show "Generating...". useLayoutEffect makes the reset run before the page is hidden.
+  // the user is on another route, so its state survives. Clear old banners when the page is hidden.
   useLayoutEffect(() => {
     return () => {
-      setGeneratingId(null);
       setMessage("");
     };
   }, []);
@@ -157,88 +141,6 @@ export default function DocumentsPage() {
       }
     }
 
-    async function handleProcess(document: Document) {
-      if (processingId) {
-        return;
-      }
-
-      try {
-        setProcessingId(document.id);
-        setMessage("");
-
-        const response = await fetch("/api/documents/process", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            documentId: document.id,
-          }),
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          setMessage(result.error || "Failed to process the document.");
-          return;
-        }
-
-        console.log("Processed document:", result);
-
-        setMessage(
-          `Document processed successfully. Created ${result.chunkCount} chunks across ${result.topicCount} topics.`
-        );
-
-        await loadDocuments();
-      } catch (error) {
-        console.error(error);
-        setMessage("Failed to process the document.");
-      } finally {
-        setProcessingId(null);
-      }
-    }
-  async function handleGenerateQuiz(document: Document) {
-    if (processingId || generatingId) {
-      return;
-    }
-
-    let navigating = false;
-
-    try {
-      setGeneratingId(document.id);
-      setMessage("");
-
-      const response = await fetch("/api/quiz/generate", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          documentId: document.id,
-          count: questionCounts[document.id] ?? DEFAULT_QUIZ_COUNT,
-        }),
-      });
-
-      const result = await response.json().catch(() => null);
-
-      if (!response.ok || !result?.quiz?.id) {
-        setMessage(result?.error || "Failed to generate the quiz.");
-        return;
-      }
-
-      // Keep the button in its "Generating..." state while the next page loads
-      navigating = true;
-      router.push(`/dashboard/quiz/${result.quiz.id}`);
-    } catch (error) {
-      console.error(error);
-      setMessage("Failed to generate the quiz.");
-    } finally {
-      if (!navigating) {
-        setGeneratingId(null);
-      }
-    }
-  }
-
   const statusStyles: Record<string, { label: string; badge: string; dot: string }> = {
     uploaded: {
       label: "Uploaded",
@@ -265,9 +167,6 @@ export default function DocumentsPage() {
   // Every success message in this page contains "successfully"; anything else is an error.
   const isSuccess = /successfully/i.test(message);
 
-  // Only one long-running action at a time
-  const busy = processingId !== null || generatingId !== null;
-
   const actionButton =
     "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -284,10 +183,10 @@ export default function DocumentsPage() {
         </div>
 
         <Link
-          href="/dashboard/upload"
+          href="/dashboard/chat"
           className="inline-flex h-9 shrink-0 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400"
         >
-          Upload
+          Upload in Chat
         </Link>
       </div>
 
@@ -301,16 +200,6 @@ export default function DocumentsPage() {
           }`}
         >
           {message}
-        </p>
-      )}
-
-      {generatingId && (
-        <p
-          role="status"
-          className="mt-6 flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-700 dark:border-indigo-900/50 dark:bg-indigo-950/40 dark:text-indigo-300"
-        >
-          <Spinner className="h-4 w-4" />
-          Generating your {questionCounts[generatingId] ?? DEFAULT_QUIZ_COUNT}-question quiz. This can take a minute or more, please keep this page open.
         </p>
       )}
 
@@ -340,10 +229,10 @@ export default function DocumentsPage() {
             You have not uploaded any documents yet.
           </p>
           <Link
-            href="/dashboard/upload"
+            href="/dashboard/chat"
             className="mt-5 inline-flex h-9 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400"
           >
-            Upload your first document
+            Upload your first document in Chat
           </Link>
         </div>
       )}
@@ -357,10 +246,6 @@ export default function DocumentsPage() {
                 badge: "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300",
                 dot: "bg-neutral-400",
               };
-            const isProcessingThis = processingId === document.id;
-            const isGeneratingThis = generatingId === document.id;
-            const isProcessed = document.processing_status === "processed";
-
             return (
               <li
                 key={document.id}
@@ -403,49 +288,14 @@ export default function DocumentsPage() {
                   <button
                     type="button"
                     onClick={() => handleView(document)}
-                    disabled={busy}
                     className={`${actionButton} border border-neutral-200 text-neutral-700 hover:bg-neutral-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800`}
                   >
                     {document.file_type === "docx" ? "Download" : "View PDF"}
                   </button>
 
-                  {isProcessed && (
-                    <>
-                      <select
-                        aria-label={`Number of questions for ${document.title}`}
-                        value={questionCounts[document.id] ?? DEFAULT_QUIZ_COUNT}
-                        onChange={(event) =>
-                          setQuestionCounts((current) => ({
-                            ...current,
-                            [document.id]: Number(event.target.value),
-                          }))
-                        }
-                        disabled={busy}
-                        className="h-8 rounded-lg border border-neutral-200 bg-white px-2 text-xs font-medium text-neutral-700 transition disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
-                      >
-                        {QUIZ_COUNT_OPTIONS.map((option) => (
-                          <option key={option} value={option}>
-                            {option} questions
-                          </option>
-                        ))}
-                      </select>
-
-                      <button
-                        type="button"
-                        onClick={() => handleGenerateQuiz(document)}
-                        disabled={busy}
-                        className={`${actionButton} bg-indigo-600 text-white hover:bg-indigo-500 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400`}
-                      >
-                        {isGeneratingThis && <Spinner className="h-3.5 w-3.5" />}
-                        {isGeneratingThis ? "Generating..." : "Generate quiz"}
-                      </button>
-                    </>
-                  )}
-
                   <button
                     type="button"
                     onClick={() => handleDelete(document)}
-                    disabled={busy}
                     className={`${actionButton} text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40`}
                   >
                     Delete

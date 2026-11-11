@@ -5,13 +5,13 @@ Anchora 是一个面向学习资料的 AI 学习助手。用户可以上传 PDF 
 ## 功能
 
 - **账户与个人学习空间**：使用 Supabase Auth 注册、登录和退出。
-- **资料上传与管理**：上传 PDF / DOCX，查看处理状态，打开或删除资料；失败的文档可以重新处理。
+- **资料上传与管理**：在 Chat 上传 PDF / DOCX；在 Documents 查看处理状态、打开或删除资料。
 - **自动解析资料**：提取 PDF 页面文字或 DOCX 纯文字，将内容切成带有来源页码的片段（chunk）。
 - **主题整理**：使用聊天模型根据文档片段生成主题，并将片段关联到对应主题。
 - **语义搜索**：将用户问题转换为 embedding，在文档片段中查找语义相近的内容。
 - **AI 测验**：根据已处理的文档或主题生成选择题；答题由服务器判分，并返回解释、证据引用和可用的来源页码。
 - **题目反馈**：用户可以提交题目问题报告。
-- **主题掌握度 API**：根据历史答题计算主题掌握情况和复习计划；目前代码提供 API，Dashboard 尚未展示对应的掌握度页面。
+- **学习进度与主题掌握度**：Dashboard 根据历史答题展示主题掌握情况、复习建议和测验成绩趋势。
 - **界面主题切换**：支持浅色和深色主题。
 
 ## 文档处理流程
@@ -122,7 +122,7 @@ npm run lint   # 运行 ESLint
 | `/` | 产品介绍、注册和登录入口 |
 | `/auth/register`、`/auth/login` | 注册、登录 |
 | `/dashboard` | 登录后的 Dashboard 和语义搜索 |
-| `/dashboard/upload` | 上传 PDF / DOCX |
+| `/dashboard/chat` | 上传 PDF / DOCX、针对资料问答及生成测验 |
 | `/dashboard/documents` | 管理、处理资料并生成测验 |
 | `/dashboard/quiz/[quizId]` | 完成测验 |
 | `POST /api/documents/process` | 提取、分块、生成主题和 embeddings |
@@ -161,4 +161,4 @@ lib/
 
 ## 开发状态
 
-此项目使用 Next.js App Router 与 Supabase。上传、处理、搜索和测验相关代码已接入应用流程。Dashboard 上的部分功能卡片仍显示 “Coming soon”；掌握度功能目前以 API 形式提供，尚未有对应的 Dashboard 展示页面。
+此项目使用 Next.js App Router 与 Supabase。Chat 是唯一的资料上传入口；Documents 用于管理资料，Progress 展示学习进度。

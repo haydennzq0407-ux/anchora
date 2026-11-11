@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CHAT_MODEL, chatJSON } from "./llm";
+import { CHAT_MODEL } from "./llm";
 
 // ---------- 常量 ----------
 export const HISTORY_LIMIT = 10; // 最多带上最近多少条对话
@@ -53,23 +53,7 @@ export function prepareHistory(messages: ChatTurn[]): ChatTurn[] {
   return recent;
 }
 
-// ---------- 判断这句话是什么、并改写追问 ----------
-
-export type MessageKind = "document_question" | "about_previous_answer";
-export type Analysis = { kind: MessageKind; searchQuery: string };
-
-const AnalysisSchema = z.object({
-  type: z.enum(["document_question", "about_previous_answer"]),
-  standalone_question: z.string().min(1).max(500),
-});
-
-const ANALYSE_SYSTEM = `You look at the LAST message of a conversation between a student and a study assistant. The assistant answers questions about ONE uploaded document.
-
-Decide the type of the last message:
-- "about_previous_answer": the student only wants the assistant's PREVIOUS ANSWER changed or said again, and no new information from the document is needed. Examples: translate it, say it in Chinese or English, make it shorter or simpler, put it as a list, explain that again, repeat it.
-- "document_question": anything that needs information from the document, including new questions, follow-up questions that ask for more, and requests to translate or summarise a part of the document itself (for example "translate page 5").
-
-Also write "standalone_question": the last message rewritten as one complete question that can be used to search the document. Use the earlier messages to resolve words like "it", "that one" or "the second theory". Keep the language of the last message. If it is already a standalone question, return it unchanged. Do not answer it. For "about_previous_answer", copy the last message unchanged.`;
+// ---------- 后备规则：是不是“改写上一个答案” ----------
 
 // 模型判断失败时的后备办法：只认很明确的“改写上一个答案”的说法
 const REWRITE_EN = [
@@ -90,48 +74,6 @@ export function looksLikeRewriteRequest(text: string): boolean {
   }
 
   return REWRITE_EN.some((pattern) => pattern.test(t)) || (t.length <= 40 && REWRITE_ZH.test(t));
-}
-
-/**
- * 判断最后一句话是“在问文档”还是“只是要改写上一个答案”，并把追问改写成独立的问题。
- * 判断失败时不影响主流程：用后备规则判断，改写则退回原问题。
- */
-export async function analyzeMessage(history: ChatTurn[]): Promise<Analysis> {
-  const question = history[history.length - 1].content;
-  const hasPreviousAnswer = history.slice(0, -1).some((m) => m.role === "assistant");
-
-  // 还没有上一个答案可以改写，那就一定是一个新问题
-  if (!hasPreviousAnswer) {
-    return { kind: "document_question", searchQuery: question };
-  }
-
-  const transcript = history
-    .map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.content.slice(0, 800)}`)
-    .join("\n");
-
-  try {
-    const result = await chatJSON({
-      name: "message_analysis",
-      schema: AnalysisSchema,
-      temperature: 0,
-      maxTokens: 512,
-      timeoutMs: 20_000,
-      attempts: 1,
-      messages: [
-        { role: "system", content: ANALYSE_SYSTEM },
-        { role: "user", content: transcript },
-      ],
-    });
-
-    return { kind: result.type, searchQuery: result.standalone_question.trim() || question };
-  } catch (error) {
-    console.warn("[chat] message analysis failed, using fallback rules:", error);
-
-    return {
-      kind: looksLikeRewriteRequest(question) ? "about_previous_answer" : "document_question",
-      searchQuery: question,
-    };
-  }
 }
 
 // ---------- 提示词 ----------
@@ -236,7 +178,10 @@ export type SseResult =
 export function readSsePayload(payload: string): SseResult {
   if (payload === "[DONE]") return { type: "done" };
 
-  let json: any;
+  let json: {
+    error?: { message?: unknown };
+    choices?: { finish_reason?: string; delta?: { content?: unknown } }[];
+  } | null;
 
   try {
     json = JSON.parse(payload);
@@ -358,8 +303,19 @@ export async function* streamChatCompletion(options: {
 
 // ---------- 返回给浏览器的事件（每行一个 JSON） ----------
 
+// 回答下面可以带的“卡片”。出题永远只是提议：用户点了确认，界面才会去调用出题接口。
+export type QuizConfirmCard = {
+  kind: "confirm_quiz";
+  count: number;
+  topicId: string | null;
+  topicName: string | null;
+};
+export type LinkCard = { kind: "link"; href: string; label: string };
+export type CardData = QuizConfirmCard | LinkCard;
+
 export type ChatEvent =
-  | { type: "status"; stage: "searching" | "answering"; basis?: "previous_answer" }
+  | { type: "status"; stage: "thinking" | "searching" | "answering"; basis?: "previous_answer" }
+  | { type: "card"; card: CardData }
   | { type: "sources"; sources: Source[] }
   | { type: "delta"; text: string }
   | { type: "done" }

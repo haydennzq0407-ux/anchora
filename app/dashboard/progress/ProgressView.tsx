@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Spinner from "@/app/components/Spinner";
+import DocumentPicker from "../DocumentPicker";
 
 // How many questions a "Practice this topic" quiz has
 const PRACTICE_QUESTION_COUNT = 5;
@@ -476,18 +477,12 @@ export default function ProgressView() {
         </div>
 
         {documents && documents.length > 1 && (
-          <select
-            aria-label="Document"
+          <DocumentPicker
+            ariaLabel="Choose a document for progress"
+            options={documents}
             value={selectedId ?? ""}
-            onChange={(event) => setSelectedId(event.target.value)}
-            className="h-9 max-w-xs rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
-          >
-            {documents.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.title}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedId}
+          />
         )}
       </div>
 
@@ -540,10 +535,10 @@ export default function ProgressView() {
             Upload a document and take a quiz to see your progress here.
           </p>
           <Link
-            href="/dashboard/upload"
+            href="/dashboard/chat"
             className="mt-5 inline-flex h-9 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400"
           >
-            Upload a document
+            Go to Chat to upload
           </Link>
         </div>
       )}

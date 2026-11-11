@@ -119,8 +119,13 @@ export async function chatJSON<T extends z.ZodType>({
     throw new Error("OPENROUTER_API_KEY is not set");
   }
 
+  if (!model) {
+    throw new Error("CHAT_MODEL is not set");
+  }
+
   // zod 自动生成 JSON schema，省得手写两份
-  const { $schema: _ignored, ...jsonSchema } = z.toJSONSchema(schema);
+  const jsonSchema = z.toJSONSchema(schema);
+  delete jsonSchema.$schema;
 
   let modeIndex = MODES.indexOf(modeCache.get(model) ?? "json_schema");
   let lastError: unknown = null;
