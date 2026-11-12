@@ -52,37 +52,6 @@ PDF 按页提取文字并保留页码；扫描版、只有图片而没有文字�
 npm install
 ```
 
-在项目根目录创建 `.env.local`：
-
-```env
-# Supabase 项目设置中提供
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
-
-# OpenRouter 服务端密钥；不要使用 NEXT_PUBLIC_ 前缀
-OPENROUTER_API_KEY=your-openrouter-api-key
-
-# 聊天模型：主题整理和未单独指定模型的聊天任务使用此模型
-CHAT_MODEL=your-openrouter-chat-model
-
-# 可选：分别覆盖主题和测验生成使用的聊天模型
-TOPIC_MODEL=your-openrouter-topic-model
-QUIZ_MODEL=your-openrouter-quiz-model
-
-# 可选测验设置
-QUIZ_VERIFY_ANSWERS=false
-QUIZ_CONCURRENCY=2
-QUIZ_TIME_BUDGET_MS=50000
-
-# 可选：推理模型的推理强度（off、low、medium、high）
-LLM_REASONING=off
-
-# 可选：更换 embedding 模型；默认 nvidia/nemotron-3-embed-1b:free
-EMBEDDING_MODEL=nvidia/nemotron-3-embed-1b:free
-```
-
-`TOPIC_MODEL`、`QUIZ_MODEL` 和 `EMBEDDING_MODEL` 可以省略；省略时，主题和测验使用 `CHAT_MODEL`，embedding 使用代码中的默认模型。请确认所选 OpenRouter 模型支持对应的聊天或 embedding 接口。
-
 ### Supabase 配置
 
 应用需要 Supabase 数据库和 Storage 配置。上传代码使用 `study-documents` Storage bucket；数据库代码引用以下表：
