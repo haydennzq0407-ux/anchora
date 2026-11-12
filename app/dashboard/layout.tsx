@@ -10,9 +10,9 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950">
-      <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/80 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/80">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-6">
+    <div className="min-h-screen bg-stone-50 dark:bg-stone-950">
+      <header className="sticky top-0 z-40 border-b border-white/70 bg-[#fffaf4]/72 shadow-[0_8px_30px_rgba(105,69,44,0.06)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/10 dark:bg-stone-950/65 dark:shadow-black/20">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-6">
           <div className="flex items-center gap-6">
             <Logo href="/dashboard" />
             {/* NavLinks reads the current URL (usePathname). On dynamic routes such as
@@ -22,7 +22,7 @@ export default function DashboardLayout({
               fallback={
                 <div
                   aria-hidden="true"
-                  className="h-8 w-56 animate-pulse rounded-lg bg-neutral-100 dark:bg-neutral-800"
+                  className="h-8 w-56 animate-pulse rounded-lg bg-stone-100 dark:bg-stone-800"
                 />
               }
             >
@@ -35,7 +35,7 @@ export default function DashboardLayout({
             <form action={logout}>
               <button
                 type="submit"
-                className="rounded-lg px-3 py-1.5 text-sm font-medium text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-50"
+                className="rounded-lg px-3 py-1.5 text-sm font-medium text-stone-600 transition hover:bg-white/60 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-white/10 dark:hover:text-stone-50"
               >
                 Logout
               </button>

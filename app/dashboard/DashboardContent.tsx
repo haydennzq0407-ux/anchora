@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import SemanticSearch from "./SemanticSearch";
+
 import StudyOverview from "./StudyOverview";
 
 // Dashboard 主内容：验证登录状态，读取个人资料，展示搜索和功能入口。
@@ -72,9 +72,6 @@ export default async function DashboardContent() {
       </p>
 
       <StudyOverview />
-
-      {/* 可在已处理文档的片段中进行语义搜索。 */}
-      <SemanticSearch />
 
       {/* Chat 是统一的资料上传与问答入口，Documents 管理已上传资料。 */}
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
