@@ -121,13 +121,13 @@ export default function StudyOverview() {
           : null;
 
   return (
-    <section className="mt-8 rounded-2xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900/50" aria-labelledby="study-overview-title">
+    <section className="mt-8 rounded-2xl border border-neutral-200 bg-white p-5" aria-labelledby="study-overview-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="study-overview-title" className="text-base font-semibold text-neutral-900 dark:text-neutral-50">
+          <h2 id="study-overview-title" className="text-base font-semibold text-neutral-900">
             Study overview
           </h2>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+          <p className="mt-1 text-sm text-neutral-500">
             A quick look at your recent answers and topics to focus on.
           </p>
         </div>
@@ -143,20 +143,20 @@ export default function StudyOverview() {
 
       {documentsLoading || dataLoading ? (
         <div className="mt-5 grid gap-3 sm:grid-cols-4" aria-busy="true" aria-label="Loading study progress">
-          {[0, 1, 2, 3].map((item) => <div key={item} className="h-20 animate-pulse rounded-xl bg-neutral-100 dark:bg-neutral-800" />)}
+          {[0, 1, 2, 3].map((item) => <div key={item} className="h-20 animate-pulse rounded-xl bg-neutral-100" />)}
         </div>
       ) : error ? (
-        <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>
+        <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>
       ) : documents.length === 0 ? (
-        <div className="mt-4 rounded-xl bg-neutral-50 px-4 py-5 dark:bg-neutral-800/50">
-          <p className="text-sm text-neutral-600 dark:text-neutral-300">Upload a document in Chat and take a quiz to see your progress here.</p>
-          <Link href="/dashboard/chat" className="mt-3 inline-flex text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+        <div className="mt-4 rounded-xl bg-neutral-50 px-4 py-5">
+          <p className="text-sm text-neutral-600">Upload a document in Chat and take a quiz to see your progress here.</p>
+          <Link href="/dashboard/chat" className="mt-3 inline-flex text-sm font-medium text-indigo-600 hover:underline">
             Go to Chat →
           </Link>
         </div>
       ) : data ? (
         <>
-          {selectedTitle && <p className="mt-4 truncate text-xs font-medium text-neutral-500 dark:text-neutral-400">{selectedTitle}</p>}
+          {selectedTitle && <p className="mt-4 truncate text-xs font-medium text-neutral-500">{selectedTitle}</p>}
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               { label: "Answers", value: String(data.totals.answered) },
@@ -164,9 +164,9 @@ export default function StudyOverview() {
               { label: "Focus topics", value: String(data.review.length) },
               { label: "Mastered", value: String(data.mastered.length) },
             ].map((item) => (
-              <div key={item.label} className="rounded-xl bg-neutral-50 px-3 py-3 dark:bg-neutral-800/50">
-                <p className="text-xs text-neutral-500 dark:text-neutral-400">{item.label}</p>
-                <p className="mt-1 text-xl font-semibold text-neutral-900 dark:text-neutral-50">{item.value}</p>
+              <div key={item.label} className="rounded-xl bg-neutral-50 px-3 py-3">
+                <p className="text-xs text-neutral-500">{item.label}</p>
+                <p className="mt-1 text-xl font-semibold text-neutral-900">{item.value}</p>
               </div>
             ))}
           </div>
@@ -174,16 +174,16 @@ export default function StudyOverview() {
           {topicGroup ? (
             <div className="mt-5">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50">{topicGroup.title}</h3>
-                <Link href="/dashboard/progress" className="shrink-0 text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+                <h3 className="text-sm font-semibold text-neutral-900">{topicGroup.title}</h3>
+                <Link href="/dashboard/progress" className="shrink-0 text-xs font-medium text-indigo-600 hover:underline">
                   Full progress →
                 </Link>
               </div>
-              <ul className="mt-2 divide-y divide-neutral-100 dark:divide-neutral-800">
+              <ul className="mt-2 divide-y divide-neutral-100">
                 {topicGroup.topics.map((topic) => (
                   <li key={topic.topic} className="flex items-center justify-between gap-3 py-2.5">
-                    <span className="min-w-0 truncate text-sm text-neutral-700 dark:text-neutral-300">{topic.topic}</span>
-                    <span className="shrink-0 text-xs text-neutral-500 dark:text-neutral-400">
+                    <span className="min-w-0 truncate text-sm text-neutral-700">{topic.topic}</span>
+                    <span className="shrink-0 text-xs text-neutral-500">
                       {topic.status ? statusLabel[topic.status] ?? topic.status : "Not practised"}
                       {typeof topic.mastery === "number" ? ` · ${Math.round(topic.mastery * 100)}%` : ""}
                     </span>
@@ -192,7 +192,7 @@ export default function StudyOverview() {
               </ul>
             </div>
           ) : (
-            <p className="mt-5 text-sm text-neutral-500 dark:text-neutral-400">No topics are available for this document yet.</p>
+            <p className="mt-5 text-sm text-neutral-500">No topics are available for this document yet.</p>
           )}
         </>
       ) : null}

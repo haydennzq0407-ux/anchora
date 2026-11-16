@@ -18,6 +18,7 @@ import {
 } from "@/lib/chat";
 import { buildProgressText, buildTopicsText, routeMessage, type TopicRef } from "@/lib/assistant";
 import { MasteryDataError, loadMastery } from "@/lib/mastery-data";
+import { buildSummaryText, ensureSummaries } from "@/lib/summaries";
 
 export const maxDuration = 60;
 
@@ -28,7 +29,7 @@ function fail(error: string, status: number) {
 /**
  * 聊天助手。
  * 请求：{ documentId, messages: [{ role: "user" | "assistant", content }] }，最后一条必须是用户的。
- * 先判断用户想做什么（问文档、改写上一个答案、查进度、列主题、出题、其他），再分别处理。
+ * 先判断用户想做什么（问文档、改写上一个答案、查进度、列主题、摘要、出题、其他），再分别处理。
  * 响应：每行一个 JSON 事件（status、card、sources、delta、done、error），所以可以边生成边显示。
  *
  * 出题在这里永远只是“提议”：返回一张确认卡片，用户点了确认，界面才会去调用出题接口。
@@ -129,6 +130,14 @@ export async function POST(request: Request) {
 
         if (route.action === "list_topics") {
           sendText(buildTopicsText(route.reply, topics));
+          send({ type: "done" });
+          return;
+        }
+
+        if (route.action === "summarize_document") {
+          // 摘要按主题保存在数据库里：已有就直接读取，缺的现在补上（旧文档、或处理时超时的）
+          const summaries = await ensureSummaries(supabase, document.id, { budgetMs: 30_000 });
+          sendText(buildSummaryText(route.reply, summaries, route.topic?.id ?? null));
           send({ type: "done" });
           return;
         }

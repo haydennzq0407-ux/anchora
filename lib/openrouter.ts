@@ -2,8 +2,7 @@
 const OPENROUTER_EMBEDDINGS_URL = "https://openrouter.ai/api/v1/embeddings";
 
 // 可以用 EMBEDDING_MODEL 环境变量更换模型；否则使用默认免费模型。
-const EMBEDDING_MODEL =
-  process.env.EMBEDDING_MODEL ?? "nvidia/nemotron-3-embed-1b:free";
+const EMBEDDING_MODEL = process.env.EMBEDDING_MODEL;
 
 const MAX_RETRIES = 3;
 

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Spinner from "@/app/components/Spinner";
 import DocumentPicker from "../DocumentPicker";
-import { ACCEPTED_FILES, UploadError, fileProblem, uploadAndProcess } from "@/lib/upload";
+import { ACCEPTED_FILES, UploadError, cleanupUnfinishedUploads, fileProblem, uploadAndProcess } from "@/lib/upload";
 import { buildQuizSummaryText } from "@/lib/quiz-summary";
 import type { CardData, LinkCard, QuizConfirmCard } from "@/lib/chat";
 
@@ -51,10 +51,10 @@ const STARTERS = [
 ];
 
 const primaryButton =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-400";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50  ";
 
 const secondaryButton =
-  "inline-flex h-9 items-center justify-center rounded-lg border border-neutral-200 px-3 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800";
+  "inline-flex h-9 items-center justify-center rounded-lg border border-neutral-200 px-3 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50   ";
 
 function sourceAnchor(messageId: string, n: number) {
   return `source-${messageId}-${n}`;
@@ -74,7 +74,7 @@ function AnswerText({ message }: { message: ChatMessage }) {
   const parts = message.content.split(/(\[\d+\])/g);
 
   return (
-    <p className="whitespace-pre-wrap text-sm leading-relaxed text-neutral-800 dark:text-neutral-200">
+    <p className="whitespace-pre-wrap text-sm leading-relaxed text-neutral-800">
       {parts.map((part, i) => {
         const match = /^\[(\d+)\]$/.exec(part);
         const n = match ? Number(match[1]) : 0;
@@ -87,7 +87,7 @@ function AnswerText({ message }: { message: ChatMessage }) {
               type="button"
               onClick={() => openSource(message.id, n)}
               aria-label={`Show source ${n}`}
-              className="mx-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-indigo-50 px-1 align-baseline text-[10px] font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+              className="mx-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-indigo-50 px-1 align-baseline text-[10px] font-semibold text-indigo-700 transition hover:bg-indigo-100"
             >
               {n}
             </button>
@@ -105,12 +105,12 @@ function SourceList({ message }: { message: ChatMessage }) {
   const cited = message.sources.filter((s) => message.content.includes(`[${s.n}]`));
 
   const item = (s: Source) => (
-    <li key={s.n} id={sourceAnchor(message.id, s.n)} className="rounded-lg bg-neutral-50 px-3 py-2 dark:bg-neutral-800/50">
+    <li key={s.n} id={sourceAnchor(message.id, s.n)} className="rounded-lg bg-neutral-50 px-3 py-2">
       <details>
-        <summary className="cursor-pointer text-xs font-medium text-neutral-600 dark:text-neutral-300">
+        <summary className="cursor-pointer text-xs font-medium text-neutral-600">
           [{s.n}] {s.page !== null ? `Page ${s.page}` : "Document text"}
         </summary>
-        <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
+        <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-neutral-600">
           {s.text}
         </p>
       </details>
@@ -120,7 +120,7 @@ function SourceList({ message }: { message: ChatMessage }) {
   if (cited.length > 0) {
     return (
       <div className="mt-3">
-        <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">Sources</p>
+        <p className="text-xs font-medium text-neutral-500">Sources</p>
         <ul className="mt-1.5 space-y-1.5">{cited.map(item)}</ul>
       </div>
     );
@@ -130,7 +130,7 @@ function SourceList({ message }: { message: ChatMessage }) {
   if (finished && message.sources.length > 0 && !message.error) {
     return (
       <details className="mt-3">
-        <summary className="cursor-pointer text-xs text-neutral-500 dark:text-neutral-400">
+        <summary className="cursor-pointer text-xs text-neutral-500">
           Passages searched ({message.sources.length})
         </summary>
         <ul className="mt-1.5 space-y-1.5">{message.sources.map(item)}</ul>
@@ -147,11 +147,11 @@ function UploadCard({ message }: { message: ChatMessage }) {
 
   return (
     <li className="flex justify-start">
-      <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900/50">
-        <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">{message.fileName}</p>
+      <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-neutral-200 bg-white px-4 py-3">
+        <p className="text-xs font-medium text-neutral-500">{message.fileName}</p>
 
         {busy && (
-          <p role="status" className="mt-1.5 flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-300">
+          <p role="status" className="mt-1.5 flex items-center gap-2 text-sm text-neutral-600">
             <Spinner className="h-4 w-4" />
             {status === "uploading"
               ? "Uploading..."
@@ -160,13 +160,13 @@ function UploadCard({ message }: { message: ChatMessage }) {
         )}
 
         {status === "done" && (
-          <p className="mt-1.5 text-sm text-emerald-700 dark:text-emerald-300">
+          <p className="mt-1.5 text-sm text-emerald-700">
             Ready. {message.detail}. Ask me anything about it.
           </p>
         )}
 
         {status === "failed" && (
-          <p role="alert" className="mt-1.5 text-sm text-red-600 dark:text-red-400">
+          <p role="alert" className="mt-1.5 text-sm text-red-600">
             {message.detail}{" "}
             {message.linkLabel && (
               <Link href="/dashboard/documents" className="font-medium underline underline-offset-4">
@@ -183,7 +183,7 @@ function UploadCard({ message }: { message: ChatMessage }) {
 function LinkCardView({ card }: { card: LinkCard }) {
   return (
     <p className="mt-3 text-sm">
-      <Link href={card.href} className="font-medium text-indigo-600 underline underline-offset-4 dark:text-indigo-400">
+      <Link href={card.href} className="font-medium text-indigo-600 underline underline-offset-4">
         {card.label} &rarr;
       </Link>
     </p>
@@ -200,20 +200,20 @@ function QuizCardView({
   const target = card.topicName ? `on \u201c${card.topicName}\u201d` : "on the whole document";
 
   return (
-    <div className="mt-3 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-3 dark:border-indigo-900/50 dark:bg-indigo-950/30">
+    <div className="mt-3 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-3">
       {state.status === "generating" && (
-        <p role="status" className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+        <p role="status" className="flex items-center gap-2 text-sm text-neutral-700">
           <Spinner className="h-4 w-4" />
           Generating your {card.count}-question quiz {target}. This can take a minute or more, please keep this page open.
         </p>
       )}
 
       {state.status === "ready" && (
-        <p role="status" className="text-sm text-neutral-700 dark:text-neutral-300">Your quiz is ready. Opening it now…</p>
+        <p role="status" className="text-sm text-neutral-700">Your quiz is ready. Opening it now…</p>
       )}
 
       {state.status === "failed" && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">{state.error} You can ask me to generate the quiz again.</p>
+        <p role="alert" className="text-sm text-red-600">{state.error} You can ask me to generate the quiz again.</p>
       )}
     </div>
   );
@@ -231,7 +231,7 @@ function MessageBubble({
   if (message.role === "user") {
     return (
       <li className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-indigo-600 px-4 py-2.5 text-sm leading-relaxed text-white dark:bg-indigo-500">
+        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-indigo-600 px-4 py-2.5 text-sm leading-relaxed text-white">
           {message.content}
         </p>
       </li>
@@ -242,9 +242,9 @@ function MessageBubble({
 
   return (
     <li className="flex justify-start">
-      <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900/50">
+      <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-neutral-200 bg-white px-4 py-3">
         {waiting && (
-          <p role="status" className="flex items-center gap-2 text-sm text-neutral-500 dark:text-neutral-400">
+          <p role="status" className="flex items-center gap-2 text-sm text-neutral-500">
             <Spinner className="h-4 w-4" />
             {message.stage === "thinking" ? "Thinking..." : message.stage === "searching" ? "Searching the document..." : "Writing the answer..."}
           </p>
@@ -253,19 +253,19 @@ function MessageBubble({
         {message.content !== "" && <AnswerText message={message} />}
 
         {message.basis === "previous_answer" && message.content !== "" && (
-          <p className="mt-2 text-xs italic text-neutral-500 dark:text-neutral-400">
+          <p className="mt-2 text-xs italic text-neutral-500">
             Based on my previous answer. The document was not searched again.
           </p>
         )}
 
         {message.stopped && (
-          <p className="mt-2 text-xs italic text-neutral-500 dark:text-neutral-400">
+          <p className="mt-2 text-xs italic text-neutral-500">
             {message.content === "" ? "Stopped." : "Stopped before the answer was finished."}
           </p>
         )}
 
         {message.error && (
-          <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">
+          <p role="alert" className="mt-2 text-sm text-red-600">
             {message.error}
           </p>
         )}
@@ -381,6 +381,10 @@ export default function ChatView() {
     }
 
     loadDocuments();
+
+    // Remove leftovers of earlier uploads that never finished (closed tab, lost connection).
+    // Runs in the background; it never touches documents that were processed successfully.
+    void cleanupUnfinishedUploads();
 
     return () => {
       cancelled = true;
@@ -768,8 +772,8 @@ export default function ChatView() {
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-50">Chat</h1>
-          <p className="mt-1.5 text-sm text-neutral-500 dark:text-neutral-400">
+          <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Chat</h1>
+          <p className="mt-1.5 text-sm text-neutral-500">
             Ask questions about one of your documents. Answers show where they come from.
           </p>
         </div>
@@ -792,13 +796,13 @@ export default function ChatView() {
       </div>
 
       {documents && documents.length === 1 && selectedTitle && (
-        <p className="mt-3 text-sm text-neutral-600 dark:text-neutral-400">{selectedTitle}</p>
+        <p className="mt-3 text-sm text-neutral-600">{selectedTitle}</p>
       )}
 
       {documentsError && (
         <p
           role="alert"
-          className="mt-6 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+          className="mt-6 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
         >
           {documentsError}
         </p>
@@ -806,8 +810,8 @@ export default function ChatView() {
 
       {documents === null && !documentsError && (
         <div className="mt-8 animate-pulse space-y-3" aria-busy="true" aria-label="Loading">
-          <div className="h-16 rounded-2xl bg-neutral-200 dark:bg-neutral-800" />
-          <div className="h-24 rounded-2xl bg-neutral-200 dark:bg-neutral-800" />
+          <div className="h-16 rounded-2xl bg-neutral-200" />
+          <div className="h-24 rounded-2xl bg-neutral-200" />
         </div>
       )}
 
@@ -822,9 +826,9 @@ export default function ChatView() {
           )}
 
           {!uploading && (
-            <div className="mt-8 rounded-2xl border border-dashed border-neutral-300 px-6 py-16 text-center dark:border-neutral-700">
-              <p className="text-sm font-medium text-neutral-900 dark:text-neutral-50">No processed documents yet</p>
-              <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+            <div className="mt-8 rounded-2xl border border-dashed border-neutral-300 px-6 py-16 text-center">
+              <p className="text-sm font-medium text-neutral-900">No processed documents yet</p>
+              <p className="mt-1 text-sm text-neutral-500">
                 Upload a PDF or Word document and ask questions about it here.
               </p>
               <button type="button" onClick={openFilePicker} className={`${primaryButton} mt-5`}>
@@ -847,10 +851,10 @@ export default function ChatView() {
 
           {chatMessages.length === 0 && !locked && (
             <div
-              className={`${messages.length > 0 ? "mt-4 " : ""}rounded-2xl border border-dashed border-neutral-300 px-6 py-10 text-center dark:border-neutral-700`}
+              className={`${messages.length > 0 ? "mt-4 " : ""}rounded-2xl border border-dashed border-neutral-300 px-6 py-10 text-center `}
             >
-              <p className="text-sm font-medium text-neutral-900 dark:text-neutral-50">Ask about your document</p>
-              <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+              <p className="text-sm font-medium text-neutral-900">Ask about your document</p>
+              <p className="mt-1 text-sm text-neutral-500">
                 Try one of these, or type your own question.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -860,7 +864,7 @@ export default function ChatView() {
                     type="button"
                     onClick={() => handleSend(starter)}
                     disabled={streaming}
-                    className="rounded-full border border-neutral-200 px-3 py-1.5 text-xs text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                    className="rounded-full border border-neutral-200 px-3 py-1.5 text-xs text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50"
                   >
                     {starter}
                   </button>
@@ -875,7 +879,7 @@ export default function ChatView() {
             <div
               role="group"
               aria-label="Confirm upload"
-              className="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300"
+              className="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800"
             >
               <p>
                 Uploading &ldquo;{pendingFile.name}&rdquo; starts a new chat about that document. Your current chat
@@ -947,7 +951,7 @@ export default function ChatView() {
                       ? "Wait until the quiz is ready..."
                       : "Ask a question about this document..."
                 }
-                className="min-h-[3.25rem] flex-1 resize-none rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-indigo-500 focus:outline-none dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100"
+                className="min-h-[3.25rem] flex-1 resize-none rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-indigo-500 focus:outline-none"
               />
 
               {streaming ? (
@@ -960,7 +964,7 @@ export default function ChatView() {
                 </button>
               )}
             </div>
-            <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+            <p className="mt-2 text-xs text-neutral-500">
               Answers come from your document and can still be wrong. Check the sources. This chat is not
               saved: it is cleared when you refresh the page.
             </p>
@@ -969,8 +973,8 @@ export default function ChatView() {
       )}
 
       {dragActive && (
-        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-indigo-500 bg-indigo-50/90 p-6 text-center dark:bg-indigo-950/90">
-          <p className="text-sm font-medium text-indigo-800 dark:text-indigo-200">
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-indigo-500 bg-indigo-50/90 p-6 text-center">
+          <p className="text-sm font-medium text-indigo-800">
             Drop one PDF or Word document to upload
           </p>
         </div>

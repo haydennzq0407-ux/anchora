@@ -60,9 +60,38 @@ export type UploadResult = {
   topicCount: number;
 };
 
+/** 请服务器删除这次上传留下的所有东西（已处理成功的文档会被服务器拒绝，不会误删）。失败时静默，兜底清扫会再处理。 */
+async function discardOnServer(documentId: string) {
+  try {
+    await fetch("/api/documents/discard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ documentId }),
+    });
+  } catch (error) {
+    console.error("Could not clean up the failed upload:", error);
+  }
+}
+
+/**
+ * 清扫以前遗留的未完成上传（关掉页面、断网等情况留下的文档记录和孤儿文件）。
+ * 在打开聊天页和文档页时调用；失败时静默。
+ */
+export async function cleanupUnfinishedUploads() {
+  try {
+    await fetch("/api/documents/discard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+  } catch {
+    // 下次打开页面时会再清扫
+  }
+}
+
 /**
  * 上传文件、建立文档记录，然后立刻处理（解析、切块、topic、embedding）。
- * 一旦开始就会一直做完，不会停在“文件已上传但没有文档记录”的中间状态。
+ * 只有整个流程都成功，文件和记录才会留在后端；任何一步失败，都会把已经存进去的东西删干净。
  * 失败时抛出 UploadError。
  */
 export async function uploadAndProcess(
@@ -116,17 +145,17 @@ export async function uploadAndProcess(
   if (databaseError || !document) {
     console.error(databaseError);
 
-    // 不要在 Storage 里留下没有记录的孤儿文件
-    await supabase.storage.from(BUCKET).remove([filePath]);
+    // 不要在 Storage 里留下没有记录的孤儿文件（这一步也失败的话，之后的清扫会处理）
+    try {
+      await supabase.storage.from(BUCKET).remove([filePath]);
+    } catch (removeError) {
+      console.error(removeError);
+    }
 
-    throw new UploadError(
-      "The file was uploaded, but saving the document information failed. Please try again."
-    );
+    throw new UploadError("Saving the document information failed, so the file was not saved. Please try again.");
   }
 
   onStage?.("processing");
-
-  const retryHint = { documentCreated: true, linkLabel: "Open documents →" };
 
   let response: Response;
 
@@ -138,20 +167,17 @@ export async function uploadAndProcess(
     });
   } catch (error) {
     console.error(error);
-    throw new UploadError(
-      "Your file was uploaded, but processing could not be completed. You can retry from the documents page.",
-      retryHint
-    );
+    await discardOnServer(document.id);
+    throw new UploadError("Processing could not be completed, so the file was not saved. Please try uploading it again.");
   }
 
   const result = await response.json().catch(() => null);
 
   if (!response.ok) {
+    // 服务器一般已经自己清理过了；再请求一次是为了保险（重复清理是安全的）
+    await discardOnServer(document.id);
     throw new UploadError(
-      `Your file was uploaded, but processing failed: ${
-        result?.error || "unknown error"
-      } You can retry from the documents page.`,
-      retryHint
+      `${result?.error || "Processing failed."} The file was not saved, so you can try uploading it again.`
     );
   }
 

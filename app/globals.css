@@ -36,33 +36,6 @@
     /* 卡片等圆角组件共用的默认圆角半径。 */
     --radius: 0.5rem;
   }
-  /* 暗色主题只需覆盖相同变量，使用这些变量的组件就会自动适配。 */
-  .dark {
-    --background: 24 16% 9%;
-    --foreground: 36 25% 93%;
-    --card: 24 15% 12%;
-    --card-foreground: 36 25% 93%;
-    --popover: 24 15% 12%;
-    --popover-foreground: 36 25% 93%;
-    --primary: 8 82% 68%;
-    --primary-foreground: 24 22% 15%;
-    --secondary: 105 17% 22%;
-    --secondary-foreground: 98 32% 84%;
-    --muted: 25 12% 18%;
-    --muted-foreground: 30 12% 66%;
-    --accent: 22 30% 25%;
-    --accent-foreground: 28 55% 81%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 25 12% 23%;
-    --input: 25 12% 23%;
-    --ring: 8 82% 68%;
-    --chart-1: 8 82% 68%;
-    --chart-2: 105 25% 60%;
-    --chart-3: 35 78% 65%;
-    --chart-4: 330 35% 72%;
-    --chart-5: 192 30% 62%;
-  }
 }
 
 @layer base {

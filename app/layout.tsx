@@ -2,8 +2,6 @@
 import type { Metadata } from "next";
 // Geist 是全站使用的字体，由 Next 字体优化功能加载。
 import { Geist } from "next/font/google";
-// ThemeProvider 在客户端管理系统、浅色和暗色主题。
-import { ThemeProvider } from "next-themes";
 // 引入 Tailwind 和主题颜色变量等全局样式。
 import "./globals.css";
 
@@ -33,19 +31,11 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // hydration 时主题可能由客户端修正，因此抑制 html 上对应的差异警告。
   return (
-    <html lang="en" suppressHydrationWarning>
-      {/* 应用字体和抗锯齿；ThemeProvider 让子页面都可以切换主题。 */}
+    <html lang="en">
+      {/* 应用字体和抗锯齿。 */}
       <body className={`${geistSans.className} antialiased`}>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          {children}
-        </ThemeProvider>
+        {children}
       </body>
     </html>
   );

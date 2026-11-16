@@ -7,6 +7,8 @@ import { generateEmbeddings } from "@/lib/openrouter";
 import { buildChunks, type PageText } from "@/lib/chunking";
 import { extractDocxPages } from "@/lib/docx";
 import { assignTopics } from "@/lib/topics";
+import { ensureSummaries } from "@/lib/summaries";
+import { discardDocument } from "@/lib/documents-cleanup";
 
 // 处理大文件可能超过默认的函数执行时间
 export const maxDuration = 60;
@@ -28,6 +30,7 @@ class ProcessingError extends Error {
 }
 
 export async function POST(request: Request) {
+  const startedAt = Date.now();
   const supabase = await createClient();
 
   // 1. 登录检查
@@ -51,7 +54,7 @@ export async function POST(request: Request) {
   // 3. 确认文档属于当前用户
   const { data: document, error: documentError } = await supabase
     .from("documents")
-    .select("id, title, file_name, file_type, storage_path")
+    .select("id, title, file_name, file_type, storage_path, processing_status")
     .eq("id", documentId)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -244,6 +247,16 @@ export async function POST(request: Request) {
       throw new ProcessingError("Chunks were saved, but the status update failed.");
     }
 
+    // 5.8 按主题生成摘要。文档此时已经是 processed：摘要失败或超时都不影响文档，
+    //     没生成完的会在聊天里被问到“总结”时继续补。留出时间余量，避免超过 maxDuration。
+    const summaryBudgetMs = Math.min(25_000, 52_000 - (Date.now() - startedAt));
+    let summaryCount = 0;
+
+    if (summaryBudgetMs >= 8_000) {
+      const summaries = await ensureSummaries(supabase, document.id, { reset: true, budgetMs: summaryBudgetMs });
+      summaryCount = summaries.topics.filter((t) => t.summary).length;
+    }
+
     return NextResponse.json({
       success: true,
       documentId: document.id,
@@ -251,6 +264,7 @@ export async function POST(request: Request) {
       pageCount: isDocx ? null : pages.length,
       chunkCount: chunks.length,
       topicCount: topicNames.length,
+      summaryCount,
     });
   } catch (error) {
     console.error("Document processing failed:", error);
@@ -258,6 +272,17 @@ export async function POST(request: Request) {
     const message =
       error instanceof ProcessingError ? error.message : "Failed to process the document.";
     const status = error instanceof ProcessingError ? error.status : 500;
+
+    // 第一次处理就失败：这次上传没有成功，不在后端留下任何东西（文件、记录、chunks、topics 全部删除）。
+    // 只有从没处理成功过的文档才会这样；曾经处理成功的文档不能因为一次失败就被删掉。
+    if (document.processing_status !== "processed") {
+      const discarded = await discardDocument(supabase, user.id, document);
+
+      if (discarded) {
+        return NextResponse.json({ error: message, discarded: true }, { status });
+      }
+      // 没删干净：落到下面标记为 failed，之后的清扫会再试
+    }
 
     // 关键：无论哪里出错，都不要让文档永远停在 processing
     await supabase

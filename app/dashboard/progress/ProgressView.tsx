@@ -67,19 +67,19 @@ type DocumentOption = { id: string; title: string };
 const STATUS_STYLE: Record<Status, { label: string; badge: string }> = {
   weak: {
     label: "Weak",
-    badge: "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300",
+    badge: "bg-red-50 text-red-700  ",
   },
   learning: {
     label: "Learning",
-    badge: "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
+    badge: "bg-amber-50 text-amber-700  ",
   },
   mastered: {
     label: "Mastered",
-    badge: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
+    badge: "bg-emerald-50 text-emerald-700  ",
   },
   insufficient_data: {
     label: "Not enough data",
-    badge: "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300",
+    badge: "bg-neutral-100 text-neutral-600  ",
   },
 };
 
@@ -90,10 +90,10 @@ const BAR_COLOR: Record<Tendency, string> = {
 };
 
 const primaryButton =
-  "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-400";
+  "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50  ";
 
 const cardClass =
-  "rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900/50";
+  "rounded-2xl border border-neutral-200 bg-white p-4  ";
 
 function StatusBadge({ status }: { status: Status }) {
   return (
@@ -125,7 +125,7 @@ function MasteryBar({
       aria-valuemin={0}
       aria-valuemax={1}
       aria-valuenow={value}
-      className="h-2 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800"
+      className="h-2 overflow-hidden rounded-full bg-neutral-200"
     >
       <div
         className={`h-full rounded-full ${BAR_COLOR[tendency]} ${faded ? "opacity-40" : ""}`}
@@ -166,10 +166,10 @@ function TopicCard({ row, practisingKey, onPractice }: PracticeProps & { row: To
     <li className={cardClass}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50">
+          <h3 className="text-sm font-semibold text-neutral-900">
             {row.topic}
           </h3>
-          <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+          <p className="mt-0.5 text-xs text-neutral-500">
             {row.answered} {row.answered === 1 ? "answer" : "answers"} · mastery{" "}
             {row.mastery.toFixed(2)}
           </p>
@@ -186,7 +186,7 @@ function TopicCard({ row, practisingKey, onPractice }: PracticeProps & { row: To
         />
       </div>
 
-      <p className="mt-3 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
+      <p className="mt-3 text-xs leading-relaxed text-neutral-600">
         {row.explanation}
       </p>
 
@@ -199,7 +199,7 @@ function TopicCard({ row, practisingKey, onPractice }: PracticeProps & { row: To
             onPractice={onPractice}
           />
         ) : (
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
+          <p className="text-xs text-neutral-500">
             This topic no longer exists because the document was processed again.
           </p>
         )}
@@ -245,13 +245,13 @@ function TrendChart({ points }: { points: HistoryPoint[] }) {
             x2={W - right}
             y1={y(value)}
             y2={y(value)}
-            className="stroke-neutral-200 dark:stroke-neutral-800"
+            className="stroke-neutral-200"
           />
           <text
             x={left - 6}
             y={y(value) + 4}
             textAnchor="end"
-            className="fill-neutral-500 text-[10px] dark:fill-neutral-400"
+            className="fill-neutral-500 text-[10px]"
           >
             {value}%
           </text>
@@ -263,7 +263,7 @@ function TrendChart({ points }: { points: HistoryPoint[] }) {
         fill="none"
         strokeWidth={2}
         strokeLinejoin="round"
-        className="stroke-indigo-500 dark:stroke-indigo-400"
+        className="stroke-indigo-500"
       />
 
       {points.map((p, i) => (
@@ -272,20 +272,20 @@ function TrendChart({ points }: { points: HistoryPoint[] }) {
           cx={x(i)}
           cy={y(p.scorePercent)}
           r={3.5}
-          className="fill-indigo-500 dark:fill-indigo-400"
+          className="fill-indigo-500"
         >
           <title>{`${formatDate(p.completedAt)}: ${p.scorePercent}% (${p.correct}/${p.total})`}</title>
         </circle>
       ))}
 
-      <text x={left} y={H - 6} className="fill-neutral-500 text-[10px] dark:fill-neutral-400">
+      <text x={left} y={H - 6} className="fill-neutral-500 text-[10px]">
         {formatDate(first.completedAt)}
       </text>
       <text
         x={W - right}
         y={H - 6}
         textAnchor="end"
-        className="fill-neutral-500 text-[10px] dark:fill-neutral-400"
+        className="fill-neutral-500 text-[10px]"
       >
         {formatDate(last.completedAt)}
       </text>
@@ -468,10 +468,10 @@ export default function ProgressView() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-50">
+          <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">
             Progress
           </h1>
-          <p className="mt-1.5 text-sm text-neutral-500 dark:text-neutral-400">
+          <p className="mt-1.5 text-sm text-neutral-500">
             See which topics you have mastered and which need more practice.
           </p>
         </div>
@@ -487,13 +487,13 @@ export default function ProgressView() {
       </div>
 
       {documents && documents.length === 1 && selectedTitle && (
-        <p className="mt-3 text-sm text-neutral-600 dark:text-neutral-400">{selectedTitle}</p>
+        <p className="mt-3 text-sm text-neutral-600">{selectedTitle}</p>
       )}
 
       {documentsError && (
         <p
           role="alert"
-          className="mt-6 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+          className="mt-6 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
         >
           {documentsError}
         </p>
@@ -502,7 +502,7 @@ export default function ProgressView() {
       {practiceError && (
         <p
           role="alert"
-          className="mt-6 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+          className="mt-6 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
         >
           {practiceError}
         </p>
@@ -511,7 +511,7 @@ export default function ProgressView() {
       {practisingKey && (
         <p
           role="status"
-          className="mt-6 flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-700 dark:border-indigo-900/50 dark:bg-indigo-950/40 dark:text-indigo-300"
+          className="mt-6 flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-700"
         >
           <Spinner className="h-4 w-4" />
           Generating a {PRACTICE_QUESTION_COUNT}-question quiz{practisingName ? ` on ${practisingName}` : ""}.
@@ -521,22 +521,22 @@ export default function ProgressView() {
 
       {documents === null && !documentsError && (
         <div className="mt-8 space-y-3 animate-pulse" aria-busy="true" aria-label="Loading">
-          <div className="h-24 rounded-2xl bg-neutral-200 dark:bg-neutral-800" />
-          <div className="h-48 rounded-2xl bg-neutral-200 dark:bg-neutral-800" />
+          <div className="h-24 rounded-2xl bg-neutral-200" />
+          <div className="h-48 rounded-2xl bg-neutral-200" />
         </div>
       )}
 
       {documents && documents.length === 0 && (
-        <div className="mt-8 rounded-2xl border border-dashed border-neutral-300 px-6 py-16 text-center dark:border-neutral-700">
-          <p className="text-sm font-medium text-neutral-900 dark:text-neutral-50">
+        <div className="mt-8 rounded-2xl border border-dashed border-neutral-300 px-6 py-16 text-center">
+          <p className="text-sm font-medium text-neutral-900">
             No processed documents yet
           </p>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+          <p className="mt-1 text-sm text-neutral-500">
             Upload a document and take a quiz to see your progress here.
           </p>
           <Link
             href="/dashboard/chat"
-            className="mt-5 inline-flex h-9 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+            className="mt-5 inline-flex h-9 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500"
           >
             Go to Chat to upload
           </Link>
@@ -544,14 +544,14 @@ export default function ProgressView() {
       )}
 
       {selectedId && dataError && (
-        <div className="mt-8 rounded-2xl border border-red-200 bg-red-50 px-6 py-8 text-center dark:border-red-900/50 dark:bg-red-950/40">
-          <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">
+        <div className="mt-8 rounded-2xl border border-red-200 bg-red-50 px-6 py-8 text-center">
+          <p role="alert" className="text-sm font-medium text-red-700">
             {dataError}
           </p>
           <button
             type="button"
             onClick={() => setReloadKey((key) => key + 1)}
-            className="mt-4 inline-flex h-9 items-center rounded-lg border border-red-200 px-4 text-sm font-medium text-red-700 transition hover:bg-red-100 dark:border-red-900/50 dark:text-red-300 dark:hover:bg-red-950/60"
+            className="mt-4 inline-flex h-9 items-center rounded-lg border border-red-200 px-4 text-sm font-medium text-red-700 transition hover:bg-red-100"
           >
             Try again
           </button>
@@ -562,10 +562,10 @@ export default function ProgressView() {
         <div className="mt-8 space-y-3 animate-pulse" aria-busy="true" aria-label="Loading progress">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-20 rounded-2xl bg-neutral-200 dark:bg-neutral-800" />
+              <div key={i} className="h-20 rounded-2xl bg-neutral-200" />
             ))}
           </div>
-          <div className="h-56 rounded-2xl bg-neutral-200 dark:bg-neutral-800" />
+          <div className="h-56 rounded-2xl bg-neutral-200" />
         </div>
       )}
 
@@ -587,8 +587,8 @@ export default function ProgressView() {
                 { label: "Mastered", value: String(data.mastered.length) },
               ].map((card) => (
                 <div key={card.label} className={cardClass}>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">{card.label}</p>
-                  <p className="mt-1 text-2xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-50">
+                  <p className="text-xs text-neutral-500">{card.label}</p>
+                  <p className="mt-1 text-2xl font-semibold tracking-tight text-neutral-900">
                     {card.value}
                   </p>
                 </div>
@@ -596,7 +596,7 @@ export default function ProgressView() {
             </div>
 
             {data.totals.excludedReported > 0 && (
-              <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
+              <p className="mt-3 text-xs text-neutral-500">
                 {data.totals.excludedReported}{" "}
                 {data.totals.excludedReported === 1 ? "answer was" : "answers were"} left out because
                 you reported the question as having a wrong answer.
@@ -604,7 +604,7 @@ export default function ProgressView() {
             )}
 
             {data.totals.truncated && (
-              <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+              <p className="mt-2 text-xs text-neutral-500">
                 Only your most recent answers are included.
               </p>
             )}
@@ -612,16 +612,16 @@ export default function ProgressView() {
 
           {/* ---------- empty state ---------- */}
           {data.totals.answered === 0 && (
-            <div className="rounded-2xl border border-dashed border-neutral-300 px-6 py-12 text-center dark:border-neutral-700">
-              <p className="text-sm font-medium text-neutral-900 dark:text-neutral-50">
+            <div className="rounded-2xl border border-dashed border-neutral-300 px-6 py-12 text-center">
+              <p className="text-sm font-medium text-neutral-900">
                 No answers yet for this document
               </p>
-              <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+              <p className="mt-1 text-sm text-neutral-500">
                 Take a quiz and your progress will appear here.
               </p>
               <Link
                 href="/dashboard/documents"
-                className="mt-5 inline-flex h-9 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+                className="mt-5 inline-flex h-9 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500"
               >
                 Go to documents
               </Link>
@@ -633,7 +633,7 @@ export default function ProgressView() {
             <section aria-labelledby="overview-heading">
               <h2
                 id="overview-heading"
-                className="text-base font-semibold text-neutral-900 dark:text-neutral-50"
+                className="text-base font-semibold text-neutral-900"
               >
                 All topics
               </h2>
@@ -648,11 +648,11 @@ export default function ProgressView() {
                   .map((row) => (
                     <li key={row.topic}>
                       <div className="flex items-center justify-between gap-3 text-sm">
-                        <span className="min-w-0 truncate text-neutral-800 dark:text-neutral-200">
+                        <span className="min-w-0 truncate text-neutral-800">
                           {row.topic}
                         </span>
                         <span className="flex shrink-0 items-center gap-2">
-                          <span className="text-xs text-neutral-500 dark:text-neutral-400">
+                          <span className="text-xs text-neutral-500">
                             {row.answered} {row.answered === 1 ? "answer" : "answers"} ·{" "}
                             {row.mastery.toFixed(2)}
                           </span>
@@ -678,11 +678,11 @@ export default function ProgressView() {
             <section aria-labelledby="review-heading">
               <h2
                 id="review-heading"
-                className="text-base font-semibold text-neutral-900 dark:text-neutral-50"
+                className="text-base font-semibold text-neutral-900"
               >
                 Review these first
               </h2>
-              <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+              <p className="mt-1 text-sm text-neutral-500">
                 Topics with enough answers that are still weak or being learned, lowest first.
               </p>
               {data.review.length > 0 ? (
@@ -692,7 +692,7 @@ export default function ProgressView() {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-4 rounded-2xl border border-dashed border-neutral-300 px-4 py-6 text-center text-sm text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">
+                <p className="mt-4 rounded-2xl border border-dashed border-neutral-300 px-4 py-6 text-center text-sm text-neutral-500">
                   Nothing urgent. No topic with enough answers is weak or still being learned.
                 </p>
               )}
@@ -704,11 +704,11 @@ export default function ProgressView() {
             <section aria-labelledby="tentative-heading">
               <h2
                 id="tentative-heading"
-                className="text-base font-semibold text-neutral-900 dark:text-neutral-50"
+                className="text-base font-semibold text-neutral-900"
               >
                 Needs more practice to confirm
               </h2>
-              <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+              <p className="mt-1 text-sm text-neutral-500">
                 These topics have fewer than {data.parameters.minAnswers} answers, so the result is
                 only a first impression.
               </p>
@@ -725,7 +725,7 @@ export default function ProgressView() {
             <section aria-labelledby="new-heading">
               <h2
                 id="new-heading"
-                className="text-base font-semibold text-neutral-900 dark:text-neutral-50"
+                className="text-base font-semibold text-neutral-900"
               >
                 Not practised yet
               </h2>
@@ -735,7 +735,7 @@ export default function ProgressView() {
                     key={row.topicId}
                     className={`${cardClass} flex items-center justify-between gap-3 !py-3`}
                   >
-                    <span className="min-w-0 truncate text-sm text-neutral-800 dark:text-neutral-200">
+                    <span className="min-w-0 truncate text-sm text-neutral-800">
                       {row.topic}
                     </span>
                     <PracticeButton
@@ -753,17 +753,17 @@ export default function ProgressView() {
           {/* ---------- mastered ---------- */}
           {data.mastered.length > 0 && (
             <details className={cardClass}>
-              <summary className="cursor-pointer text-sm font-semibold text-neutral-900 dark:text-neutral-50">
+              <summary className="cursor-pointer text-sm font-semibold text-neutral-900">
                 Mastered topics ({data.mastered.length})
               </summary>
               <ul className="mt-3 space-y-2">
                 {data.mastered.map((row) => (
                   <li
                     key={row.topic}
-                    className="flex items-center justify-between gap-3 text-sm text-neutral-700 dark:text-neutral-300"
+                    className="flex items-center justify-between gap-3 text-sm text-neutral-700"
                   >
                     <span className="min-w-0 truncate">{row.topic}</span>
-                    <span className="shrink-0 text-xs text-neutral-500 dark:text-neutral-400">
+                    <span className="shrink-0 text-xs text-neutral-500">
                       {row.mastery.toFixed(2)}
                     </span>
                   </li>
@@ -777,7 +777,7 @@ export default function ProgressView() {
             <section aria-labelledby="trend-heading">
               <h2
                 id="trend-heading"
-                className="text-base font-semibold text-neutral-900 dark:text-neutral-50"
+                className="text-base font-semibold text-neutral-900"
               >
                 Quiz scores over time
               </h2>
@@ -785,7 +785,7 @@ export default function ProgressView() {
                 {data.history.length >= 2 ? (
                   <TrendChart points={data.history} />
                 ) : (
-                  <p className="py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                  <p className="py-6 text-center text-sm text-neutral-500">
                     Complete at least 2 quizzes to see how your scores change.
                   </p>
                 )}
@@ -795,10 +795,10 @@ export default function ProgressView() {
 
           {/* ---------- how it works ---------- */}
           <details className={cardClass}>
-            <summary className="cursor-pointer text-sm font-semibold text-neutral-900 dark:text-neutral-50">
+            <summary className="cursor-pointer text-sm font-semibold text-neutral-900">
               How is mastery calculated?
             </summary>
-            <div className="mt-3 space-y-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+            <div className="mt-3 space-y-2 text-sm leading-relaxed text-neutral-600">
               <p>
                 For each topic, mastery = {data.parameters.recentWeight} × recent accuracy +{" "}
                 {Math.round((1 - data.parameters.recentWeight) * 100) / 100} × overall accuracy. Recent

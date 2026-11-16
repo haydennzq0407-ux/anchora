@@ -45,11 +45,11 @@ export default async function DashboardContent() {
   // 查询失败时显示错误卡片，避免继续访问不存在的 profile 字段。
   if (profileError) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 dark:border-red-900/50 dark:bg-red-950/40">
-        <h1 className="text-lg font-semibold text-red-900 dark:text-red-200">
+      <div className="rounded-2xl border border-red-200 bg-red-50 p-6">
+        <h1 className="text-lg font-semibold text-red-900">
           Unable to load your profile
         </h1>
-        <p className="mt-1 text-sm text-red-700 dark:text-red-300">
+        <p className="mt-1 text-sm text-red-700">
           {profileError.message}
         </p>
       </div>
@@ -61,13 +61,13 @@ export default async function DashboardContent() {
 
   return (
     <div>
-      <p className="text-sm text-neutral-500 dark:text-neutral-400">
+      <p className="text-sm text-neutral-500">
         @{profile.username}
       </p>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-50">
+      <h1 className="mt-1 text-3xl font-semibold tracking-tight text-neutral-900">
         Hello, {name}
       </h1>
-      <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
+      <p className="mt-2 text-sm text-neutral-500">
         Your AI-powered adaptive study assistant
       </p>
 
@@ -77,40 +77,40 @@ export default async function DashboardContent() {
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <Link
           href="/dashboard/chat"
-          className="group rounded-2xl border border-neutral-200 bg-white p-6 transition hover:border-neutral-300 hover:shadow-sm dark:border-neutral-800 dark:bg-neutral-900/50 dark:hover:border-neutral-700"
+          className="group rounded-2xl border border-neutral-200 bg-white p-6 transition hover:border-neutral-300 hover:shadow-sm"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white dark:bg-indigo-500 dark:text-white">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white">
             <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
               <path d="M17 8l-5-5-5 5" />
               <path d="M12 3v12" />
             </svg>
           </div>
-          <h2 className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-neutral-900 dark:text-neutral-50">
+          <h2 className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-neutral-900">
             Chat with a document
             <span className="transition group-hover:translate-x-0.5" aria-hidden="true">→</span>
           </h2>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+          <p className="mt-1 text-sm text-neutral-500">
             Upload a PDF or Word document, then ask questions or request a quiz
           </p>
         </Link>
 
         <Link
           href="/dashboard/documents"
-          className="group rounded-2xl border border-neutral-200 bg-white p-6 transition hover:border-neutral-300 hover:shadow-sm dark:border-neutral-800 dark:bg-neutral-900/50 dark:hover:border-neutral-700"
+          className="group rounded-2xl border border-neutral-200 bg-white p-6 transition hover:border-neutral-300 hover:shadow-sm"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
             <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
               <path d="M14 2v6h6" />
               <path d="M8 13h8M8 17h5" />
             </svg>
           </div>
-          <h2 className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-neutral-900 dark:text-neutral-50">
+          <h2 className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-neutral-900">
             My documents
             <span className="transition group-hover:translate-x-0.5" aria-hidden="true">→</span>
           </h2>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+          <p className="mt-1 text-sm text-neutral-500">
             View and manage your uploads
           </p>
         </Link>

@@ -1,7 +1,6 @@
 // Link 使用 Next 客户端导航，页面切换时不必整页重新加载。
 import Link from "next/link";
 import Logo from "./components/Logo";
-import ThemeToggle from "./components/ThemeToggle";
 
 // 首页功能卡片的数据；每个 paths 项是一段 SVG 图标路径。
 const features = [
@@ -33,22 +32,21 @@ export default function Home() {
     <div className="relative min-h-screen overflow-hidden">
       {/* soft top glow */}
       {/* 不响应鼠标事件的装饰性顶部渐变。 */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-gradient-to-b from-indigo-50 to-transparent dark:from-indigo-950/30" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-gradient-to-b from-indigo-50 to-transparent" />
 
-      {/* 顶部导航：左侧品牌，右侧主题切换和身份入口。 */}
+      {/* 顶部导航：左侧品牌，右侧身份入口。 */}
       <header className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
         <Logo />
         <nav className="flex items-center gap-1 text-sm">
-          <ThemeToggle className="mr-1" />
           <Link
             href="/auth/login"
-            className="rounded-lg px-3 py-2 font-medium text-neutral-600 transition hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-50"
+            className="rounded-lg px-3 py-2 font-medium text-neutral-600 transition hover:text-neutral-900"
           >
             Login
           </Link>
           <Link
             href="/auth/register"
-            className="rounded-lg bg-indigo-600 px-3.5 py-2 font-medium text-white transition hover:bg-indigo-500 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400"
+            className="rounded-lg bg-indigo-600 px-3.5 py-2 font-medium text-white transition hover:bg-indigo-500"
           >
             Register
           </Link>
@@ -59,18 +57,18 @@ export default function Home() {
       <main className="mx-auto max-w-5xl px-6">
         {/* 首屏主视觉：标题、产品说明和注册/登录行动按钮。 */}
         <section className="mx-auto max-w-2xl pb-20 pt-20 text-center sm:pt-28">
-          <span className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-medium text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400">
+          <span className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-medium text-neutral-600">
             <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
             Adaptive learning, powered by AI
           </span>
 
-          <h1 className="mt-6 text-4xl font-semibold tracking-tight text-neutral-900 sm:text-5xl dark:text-neutral-50">
+          <h1 className="mt-6 text-4xl font-semibold tracking-tight text-neutral-900 sm:text-5xl">
             An AI-powered{" "}
-            <span className="text-indigo-600 dark:text-indigo-400">adaptive</span>{" "}
+            <span className="text-indigo-600">adaptive</span>{" "}
             study assistant
           </h1>
 
-          <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-neutral-600 dark:text-neutral-400">
+          <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-neutral-600">
             Upload your study materials, generate quizzes, ask questions, and
             improve your weak topics.
           </p>
@@ -78,13 +76,13 @@ export default function Home() {
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               href="/auth/register"
-              className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-indigo-600 px-6 text-sm font-medium text-white transition hover:bg-indigo-500 sm:w-auto dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400"
+              className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-indigo-600 px-6 text-sm font-medium text-white transition hover:bg-indigo-500 sm:w-auto"
             >
               Get started
             </Link>
             <Link
               href="/auth/login"
-              className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-neutral-200 bg-white px-6 text-sm font-medium text-neutral-900 transition hover:bg-neutral-50 sm:w-auto dark:border-neutral-800 dark:bg-transparent dark:text-neutral-50 dark:hover:bg-neutral-900"
+              className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-neutral-200 bg-white px-6 text-sm font-medium text-neutral-900 transition hover:bg-neutral-50 sm:w-auto"
             >
               Login
             </Link>
@@ -96,9 +94,9 @@ export default function Home() {
           {features.map((f) => (
             <div
               key={f.title}
-              className="rounded-2xl border border-neutral-200 bg-white p-5 transition hover:border-neutral-300 dark:border-neutral-800 dark:bg-neutral-900/50 dark:hover:border-neutral-700"
+              className="rounded-2xl border border-neutral-200 bg-white p-5 transition hover:border-neutral-300"
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
                 <svg
                   className="h-[18px] w-[18px]"
                   viewBox="0 0 24 24"
@@ -114,10 +112,10 @@ export default function Home() {
                   ))}
                 </svg>
               </div>
-              <h3 className="mt-4 text-sm font-semibold text-neutral-900 dark:text-neutral-50">
+              <h3 className="mt-4 text-sm font-semibold text-neutral-900">
                 {f.title}
               </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
+              <p className="mt-1.5 text-sm leading-relaxed text-neutral-500">
                 {f.description}
               </p>
             </div>

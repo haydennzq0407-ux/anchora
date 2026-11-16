@@ -103,20 +103,20 @@ export default function DocumentPicker({
             setOpen(false);
           }
         }}
-        className={`flex h-11 w-full items-center gap-2.5 rounded-xl border bg-white px-3.5 text-left shadow-sm outline-none transition disabled:cursor-not-allowed disabled:opacity-60 dark:bg-neutral-900 ${
+        className={`flex h-11 w-full items-center gap-2.5 rounded-xl border bg-white px-3.5 text-left shadow-sm outline-none transition disabled:cursor-not-allowed disabled:opacity-60  ${
           open
-            ? "border-indigo-400 ring-4 ring-indigo-500/10 dark:border-indigo-500 dark:ring-indigo-400/10"
-            : "border-neutral-200 hover:border-neutral-300 dark:border-neutral-800 dark:hover:border-neutral-700"
+            ? "border-indigo-400 ring-4 ring-indigo-500/10  "
+            : "border-neutral-200 hover:border-neutral-300  "
         }`}
       >
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
           <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
             <path d="M14 2v6h6" />
             <path d="M8 13h8M8 17h5" />
           </svg>
         </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-medium text-neutral-800 dark:text-neutral-100">
+        <span className="min-w-0 flex-1 truncate text-sm font-medium text-neutral-800">
           {selected?.title ?? "Select a document"}
         </span>
         <svg
@@ -134,7 +134,7 @@ export default function DocumentPicker({
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-[min(22rem,calc(100vw-3rem))] overflow-hidden rounded-2xl border border-neutral-200 bg-white p-2 shadow-xl shadow-neutral-900/10 ring-1 ring-black/5 dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-black/30 dark:ring-white/5">
+        <div className="absolute right-0 z-50 mt-2 w-[min(22rem,calc(100vw-3rem))] overflow-hidden rounded-2xl border border-neutral-200 bg-white p-2 shadow-xl shadow-neutral-900/10 ring-1 ring-black/5">
           <div className="relative px-1 pb-2">
             <svg className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />
@@ -148,7 +148,7 @@ export default function DocumentPicker({
               onKeyDown={handleSearchKeyDown}
               placeholder="Search documents..."
               aria-label="Search documents"
-              className="h-10 w-full rounded-xl border border-neutral-200 bg-neutral-50 pl-9 pr-3 text-sm text-neutral-800 outline-none transition placeholder:text-neutral-400 focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100 dark:focus:border-indigo-500 dark:focus:bg-neutral-950"
+              className="h-10 w-full rounded-xl border border-neutral-200 bg-neutral-50 pl-9 pr-3 text-sm text-neutral-800 outline-none transition placeholder:text-neutral-400 focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-500/10"
             />
           </div>
 
@@ -166,11 +166,11 @@ export default function DocumentPicker({
                   onKeyDown={(event) => handleOptionKeyDown(event, index)}
                   className={`flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition ${
                     isSelected
-                      ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300"
-                      : "text-neutral-700 hover:bg-neutral-50 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                      ? "bg-indigo-50 text-indigo-700  "
+                      : "text-neutral-700 hover:bg-neutral-50  "
                   }`}
                 >
-                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${isSelected ? "bg-white text-indigo-600 dark:bg-neutral-900 dark:text-indigo-300" : "bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"}`}>
+                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${isSelected ? "bg-white text-indigo-600  " : "bg-neutral-100 text-neutral-500  "}`}>
                     <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                       <path d="M14 2v6h6" />
@@ -178,19 +178,19 @@ export default function DocumentPicker({
                   </span>
                   <span className="min-w-0 flex-1 break-words leading-snug" title={document.title}>{document.title}</span>
                   {isSelected && (
-                    <svg className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg className="h-4 w-4 shrink-0 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="m5 12 4 4L19 6" />
                     </svg>
                   )}
                 </button>
               );
             }) : (
-              <p className="px-3 py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+              <p className="px-3 py-8 text-center text-sm text-neutral-500">
                 No documents match “{query}”.
               </p>
             )}
           </div>
-          <p className="px-3 pt-2 text-[11px] text-neutral-400 dark:text-neutral-500">
+          <p className="px-3 pt-2 text-[11px] text-neutral-400">
             {options.length} {options.length === 1 ? "document" : "documents"}
           </p>
         </div>
