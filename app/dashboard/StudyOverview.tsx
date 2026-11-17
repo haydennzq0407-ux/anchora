@@ -14,7 +14,7 @@ type OverviewData = {
   review: TopicPreview[];
   tentative: TopicPreview[];
   mastered: TopicPreview[];
-  notPractised: { topic: string; topicId: string }[];
+  notPractised: TopicPreview[];
 };
 
 const statusLabel: Record<string, string> = {
