@@ -49,7 +49,7 @@ export default function DashboardLayout({
             </form>
           </div>
 
-          <div className="hidden items-center gap-1 md:flex">
+          <div className="ml-auto hidden items-center gap-1 md:flex">
             <form action={logout}>
               <button
                 type="submit"
