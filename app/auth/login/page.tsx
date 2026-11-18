@@ -55,7 +55,7 @@ export default function LoginPage() {
     "h-10 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15";
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 px-6 py-12">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 px-4 py-8 sm:px-6 sm:py-12">
       <Logo />
 
       <div className="mt-8 w-full max-w-sm">
@@ -69,7 +69,7 @@ export default function LoginPage() {
         </div>
 
         {/* 登录表单主体：邮箱、密码、错误消息和提交按钮。 */}
-        <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label

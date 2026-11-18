@@ -78,7 +78,7 @@ export default function RegisterPage() {
   const isSuccess = message.startsWith("Registration successful");
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 px-6 py-12">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 px-4 py-8 sm:px-6 sm:py-12">
       <Logo />
 
       <div className="mt-8 w-full max-w-sm">
@@ -92,7 +92,7 @@ export default function RegisterPage() {
         </div>
 
         {/* 注册表单主体：用户名、姓名、邮箱、密码及提示消息。 */}
-        <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
           <form onSubmit={handleRegister} className="space-y-4">
             <div>
               <label
