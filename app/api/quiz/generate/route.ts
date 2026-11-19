@@ -118,7 +118,7 @@ export async function POST(request: Request) {
       chunks,
       topicNames,
       count,
-      model: process.env.QUIZ_MODEL || undefined,
+      model: process.env.QUIZ_MODEL,
       verifyAnswers: process.env.QUIZ_VERIFY_ANSWERS === "true",
       concurrency: Number(process.env.QUIZ_CONCURRENCY) || 2,
       budgetMs: Number(process.env.QUIZ_TIME_BUDGET_MS) || 50_000,
