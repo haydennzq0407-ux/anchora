@@ -6,6 +6,9 @@ const EMBEDDING_MODEL = process.env.EMBEDDING_MODEL; // 从环境变量读取可
 
 const MAX_RETRIES = 3; // 最多额外重试次数；数值3。
 
+// 单次请求最多等多久。服务商卡住时尽早放弃并重试，比一次等满 60 秒更快恢复。
+const REQUEST_TIMEOUT_MS = 30_000;
+
 function sleep(ms: number) { // 声明等待函数；ms=毫秒；{}是函数体。
   return new Promise((resolve) => setTimeout(resolve, ms)); // Promise表示异步结果；=>定义回调；setTimeout在ms后完成。
 }
@@ -28,15 +31,28 @@ export async function generateEmbeddings(texts: string[]): Promise<number[][]> {
 
   // attempt 从 0 开始，因此总请求次数是 1 次初始调用加最多 MAX_RETRIES 次重试。
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) { // 从第0次尝试到最多重试次数；<=包含上限；++每轮加一。
-    const response = await fetch(OPENROUTER_EMBEDDINGS_URL, { // fetch发HTTP请求；await等响应；第二参数是请求配置。
-      method: "POST", // method=HTTP方法；POST提交数据。
-      headers: { // headers=请求头对象。
-        "Content-Type": "application/json", // 声明请求体格式是JSON。
-        Authorization: `Bearer ${apiKey}`, // Authorization=认证头；模板字符串插入密钥。
-      },
-      body: JSON.stringify({ model: EMBEDDING_MODEL, input: texts }), // stringify把对象序列化为JSON；model和input是API字段。
-      signal: AbortSignal.timeout(60_000), // 60_000中的下划线便于读数；超时信号限制等待60秒。
-    });
+    let response: Response;
+
+    try {
+      response = await fetch(OPENROUTER_EMBEDDINGS_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({ model: EMBEDDING_MODEL, input: texts }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch (error) {
+      // 超时或网络中断：和 429/5xx 一样退避重试，次数用完才抛出
+      if (attempt === MAX_RETRIES) {
+        const reason = error instanceof Error ? error.message : String(error);
+        throw new Error(`Embedding request failed after ${attempt + 1} attempts: ${reason}`);
+      }
+
+      await sleep(1000 * 2 ** attempt);
+      continue;
+    }
 
     if (response.ok) { // ok表示HTTP成功状态。
       const data = await response.json(); // 解析JSON响应体。

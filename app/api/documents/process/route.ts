@@ -160,7 +160,14 @@ export async function POST(request: Request) {
 
     for (let start = 0; start < chunks.length; start += EMBED_BATCH_SIZE) {
       const batch = chunks.slice(start, start + EMBED_BATCH_SIZE);
-      const embeddings = await generateEmbeddings(batch.map((c) => c.content));
+      let embeddings: number[][];
+
+      try {
+        embeddings = await generateEmbeddings(batch.map((c) => c.content));
+      } catch (embeddingError) {
+        console.error("Embedding failed:", embeddingError);
+        throw new ProcessingError("The embedding service is not responding. Please try again in a moment.", 502);
+      }
 
       batch.forEach((chunk, i) => {
         rows.push({
