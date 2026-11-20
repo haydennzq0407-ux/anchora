@@ -6,8 +6,8 @@ const EMBEDDING_MODEL = process.env.EMBEDDING_MODEL; // 从环境变量读取可
 
 const MAX_RETRIES = 3; // 最多额外重试次数；数值3。
 
-// 单次请求最多等多久。服务商卡住时尽早放弃并重试，比一次等满 60 秒更快恢复。
-const REQUEST_TIMEOUT_MS = 30_000;
+// NVIDIA embedding 偶尔需要接近 50 秒；给单次请求最多 60 秒。
+const REQUEST_TIMEOUT_MS = 300_000;
 
 function sleep(ms: number) { // 声明等待函数；ms=毫秒；{}是函数体。
   return new Promise((resolve) => setTimeout(resolve, ms)); // Promise表示异步结果；=>定义回调；setTimeout在ms后完成。
@@ -44,7 +44,12 @@ export async function generateEmbeddings(texts: string[]): Promise<number[][]> {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (error) {
-      // 超时或网络中断：和 429/5xx 一样退避重试，次数用完才抛出
+      // 超时不再重试：重复等待会让整份文档处理更容易撞上 Vercel 函数时限。
+      if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+        throw new Error(`Embedding request timed out after ${REQUEST_TIMEOUT_MS}ms`);
+      }
+
+      // 网络中断：退避重试，次数用完才抛出。
       if (attempt === MAX_RETRIES) {
         const reason = error instanceof Error ? error.message : String(error);
         throw new Error(`Embedding request failed after ${attempt + 1} attempts: ${reason}`);
