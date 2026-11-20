@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/api";
 import { discardDocument, sweepUnfinished } from "@/lib/documents-cleanup";
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * 清理没有成功的上传，不在后端留下任何东西。
@@ -33,7 +31,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, ...swept });
   }
 
-  if (typeof documentId !== "string" || !UUID_PATTERN.test(documentId)) {
+  if (typeof documentId !== "string" || !isUuid(documentId)) {
     return NextResponse.json({ error: "A valid documentId is required." }, { status: 400 });
   }
 

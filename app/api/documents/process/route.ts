@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { PDFParse } from "pdf-parse";
 
 import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/api";
 import { generateEmbeddings } from "@/lib/openrouter";
 import { buildChunks, type PageText } from "@/lib/chunking";
 import { extractDocxPages } from "@/lib/docx";
@@ -12,9 +13,6 @@ import { discardDocument } from "@/lib/documents-cleanup";
 
 // 处理大文件可能超过默认的函数执行时间
 export const maxDuration = 60;
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const EMBED_BATCH_SIZE = 16;
 const INSERT_BATCH_SIZE = 50;
@@ -47,7 +45,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const documentId = body?.documentId;
 
-  if (typeof documentId !== "string" || !UUID_PATTERN.test(documentId)) {
+  if (typeof documentId !== "string" || !isUuid(documentId)) {
     return NextResponse.json({ error: "A valid documentId is required." }, { status: 400 });
   }
 

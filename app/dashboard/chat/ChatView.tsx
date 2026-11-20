@@ -1,46 +1,18 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import Spinner from "@/app/components/Spinner";
 import DocumentPicker from "../DocumentPicker";
+import { useProcessedDocuments } from "../useProcessedDocuments";
 import { ACCEPTED_FILES, UploadError, cleanupUnfinishedUploads, fileProblem, uploadAndProcess } from "@/lib/upload";
 import { buildQuizSummaryText } from "@/lib/quiz-summary";
-import type { CardData, LinkCard, QuizConfirmCard } from "@/lib/chat";
+import type { QuizConfirmCard } from "@/lib/chat";
+import ChatComposer from "./ChatComposer";
+import MessageBubble from "./MessageBubble";
+import { readChatStream } from "./chat-stream";
+import type { ChatMessage } from "./types";
 
-type Source = { n: number; chunkId: string; page: number | null; text: string };
-type Stage = "thinking" | "searching" | "answering";
-
-// What happens to a "make a quiz" proposal. The AI only proposes; nothing is created until the student confirms.
-type QuizState =
-  | { status: "generating" }
-  | { status: "ready"; quizId: string; returned: number; requested: number; summarisedAttemptId?: string; navigated?: boolean }
-  | { status: "failed"; error: string };
-
-type ChatMessage = {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  sources: Source[];
-  stage?: Stage; // set while this answer is still being produced
-  basis?: "previous_answer"; // this answer only rewrites the previous one (no document search)
-  error?: string;
-  stopped?: boolean;
-  card?: CardData; // a card the server attached to this answer
-  quizState?: QuizState;
-  // A progress card for a document that is being uploaded. It is not a chat message and is never sent to the AI.
-  kind?: "upload";
-  fileName?: string;
-  uploadStatus?: "uploading" | "processing" | "done" | "failed";
-  detail?: string;
-  linkLabel?: string;
-};
-
-type DocumentOption = { id: string; title: string };
-
-const MAX_INPUT = 2000;
 const MESSAGES_SENT = 10; // how many earlier messages are sent along with a new question
 const MAX_MESSAGE_CHARS = 4000;
 
@@ -56,234 +28,8 @@ const primaryButton =
 const secondaryButton =
   "inline-flex h-9 items-center justify-center rounded-lg border border-neutral-200 px-3 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50   ";
 
-function sourceAnchor(messageId: string, n: number) {
-  return `source-${messageId}-${n}`;
-}
-
-// Open a source and bring it into view when its [n] badge is clicked
-function openSource(messageId: string, n: number) {
-  const element = document.getElementById(sourceAnchor(messageId, n));
-  const details = element?.querySelector("details");
-
-  if (details) details.open = true;
-  element?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
-}
-
-/** Shows the answer text, turning [1] [2] markers into small clickable badges */
-function AnswerText({ message }: { message: ChatMessage }) {
-  const parts = message.content.split(/(\[\d+\])/g);
-
-  return (
-    <p className="whitespace-pre-wrap text-sm leading-relaxed text-neutral-800">
-      {parts.map((part, i) => {
-        const match = /^\[(\d+)\]$/.exec(part);
-        const n = match ? Number(match[1]) : 0;
-
-        // Only numbers that really exist become badges; anything else stays plain text
-        if (match && message.sources.some((s) => s.n === n)) {
-          return (
-            <button
-              key={i}
-              type="button"
-              onClick={() => openSource(message.id, n)}
-              aria-label={`Show source ${n}`}
-              className="mx-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-indigo-50 px-1 align-baseline text-[10px] font-semibold text-indigo-700 transition hover:bg-indigo-100"
-            >
-              {n}
-            </button>
-          );
-        }
-
-        return <span key={i}>{part}</span>;
-      })}
-    </p>
-  );
-}
-
-function SourceList({ message }: { message: ChatMessage }) {
-  const finished = message.stage === undefined;
-  const cited = message.sources.filter((s) => message.content.includes(`[${s.n}]`));
-
-  const item = (s: Source) => (
-    <li key={s.n} id={sourceAnchor(message.id, s.n)} className="rounded-lg bg-neutral-50 px-3 py-2">
-      <details>
-        <summary className="cursor-pointer text-xs font-medium text-neutral-600">
-          [{s.n}] {s.page !== null ? `Page ${s.page}` : "Document text"}
-        </summary>
-        <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-neutral-600">
-          {s.text}
-        </p>
-      </details>
-    </li>
-  );
-
-  if (cited.length > 0) {
-    return (
-      <div className="mt-3">
-        <p className="text-xs font-medium text-neutral-500">Sources</p>
-        <ul className="mt-1.5 space-y-1.5">{cited.map(item)}</ul>
-      </div>
-    );
-  }
-
-  // The answer cites nothing (for example "not found in the document"): keep the searched passages out of the way
-  if (finished && message.sources.length > 0 && !message.error) {
-    return (
-      <details className="mt-3">
-        <summary className="cursor-pointer text-xs text-neutral-500">
-          Passages searched ({message.sources.length})
-        </summary>
-        <ul className="mt-1.5 space-y-1.5">{message.sources.map(item)}</ul>
-      </details>
-    );
-  }
-
-  return null;
-}
-
-function UploadCard({ message }: { message: ChatMessage }) {
-  const status = message.uploadStatus;
-  const busy = status === "uploading" || status === "processing";
-
-  return (
-    <li className="flex justify-start">
-      <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-neutral-200 bg-white px-4 py-3">
-        <p className="text-xs font-medium text-neutral-500">{message.fileName}</p>
-
-        {busy && (
-          <p role="status" className="mt-1.5 flex items-center gap-2 text-sm text-neutral-600">
-            <Spinner className="h-4 w-4" />
-            {status === "uploading"
-              ? "Uploading..."
-              : "Processing: reading the text, creating topics and embeddings. This can take a minute or more, please keep this page open."}
-          </p>
-        )}
-
-        {status === "done" && (
-          <p className="mt-1.5 text-sm text-emerald-700">
-            Ready. {message.detail}. Ask me anything about it.
-          </p>
-        )}
-
-        {status === "failed" && (
-          <p role="alert" className="mt-1.5 text-sm text-red-600">
-            {message.detail}{" "}
-            {message.linkLabel && (
-              <Link href="/dashboard/documents" className="font-medium underline underline-offset-4">
-                {message.linkLabel}
-              </Link>
-            )}
-          </p>
-        )}
-      </div>
-    </li>
-  );
-}
-
-function LinkCardView({ card }: { card: LinkCard }) {
-  return (
-    <p className="mt-3 text-sm">
-      <Link href={card.href} className="font-medium text-indigo-600 underline underline-offset-4">
-        {card.label} &rarr;
-      </Link>
-    </p>
-  );
-}
-
-function QuizCardView({
-  message,
-}: {
-  message: ChatMessage;
-}) {
-  const card = message.card as QuizConfirmCard;
-  const state: QuizState = message.quizState ?? { status: "generating" };
-  const target = card.topicName ? `on \u201c${card.topicName}\u201d` : "on the whole document";
-
-  return (
-    <div className="mt-3 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-3">
-      {state.status === "generating" && (
-        <p role="status" className="flex items-center gap-2 text-sm text-neutral-700">
-          <Spinner className="h-4 w-4" />
-          Generating your {card.count}-question quiz {target}. This can take a minute or more, please keep this page open.
-        </p>
-      )}
-
-      {state.status === "ready" && (
-        <p role="status" className="text-sm text-neutral-700">Your quiz is ready. Opening it now…</p>
-      )}
-
-      {state.status === "failed" && (
-        <p role="alert" className="text-sm text-red-600">{state.error} You can ask me to generate the quiz again.</p>
-      )}
-    </div>
-  );
-}
-
-function MessageBubble({
-  message,
-}: {
-  message: ChatMessage;
-}) {
-  if (message.kind === "upload") {
-    return <UploadCard message={message} />;
-  }
-
-  if (message.role === "user") {
-    return (
-      <li className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-indigo-600 px-4 py-2.5 text-sm leading-relaxed text-white">
-          {message.content}
-        </p>
-      </li>
-    );
-  }
-
-  const waiting = message.stage !== undefined && message.content === "";
-
-  return (
-    <li className="flex justify-start">
-      <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-neutral-200 bg-white px-4 py-3">
-        {waiting && (
-          <p role="status" className="flex items-center gap-2 text-sm text-neutral-500">
-            <Spinner className="h-4 w-4" />
-            {message.stage === "thinking" ? "Thinking..." : message.stage === "searching" ? "Searching the document..." : "Writing the answer..."}
-          </p>
-        )}
-
-        {message.content !== "" && <AnswerText message={message} />}
-
-        {message.basis === "previous_answer" && message.content !== "" && (
-          <p className="mt-2 text-xs italic text-neutral-500">
-            Based on my previous answer. The document was not searched again.
-          </p>
-        )}
-
-        {message.stopped && (
-          <p className="mt-2 text-xs italic text-neutral-500">
-            {message.content === "" ? "Stopped." : "Stopped before the answer was finished."}
-          </p>
-        )}
-
-        {message.error && (
-          <p role="alert" className="mt-2 text-sm text-red-600">
-            {message.error}
-          </p>
-        )}
-
-        <SourceList message={message} />
-
-        {message.card?.kind === "link" && <LinkCardView card={message.card} />}
-
-        {message.card?.kind === "confirm_quiz" && <QuizCardView message={message} />}
-      </div>
-    </li>
-  );
-}
-
 export default function ChatView() {
-  const [documents, setDocuments] = useState<DocumentOption[] | null>(null);
-  const [documentsError, setDocumentsError] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const { documents, error: documentsError, selectedId, setSelectedId, addDocument } = useProcessedDocuments();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -304,6 +50,7 @@ export default function ChatView() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const messagesRef = useRef<ChatMessage[]>([]); // the latest messages, for code that runs outside a render
   const endRef = useRef<HTMLDivElement | null>(null);
+  const openedQuizzesRef = useRef(new Set<string>()); // messages whose quiz has already been opened
 
   const newId = () => `m${++idRef.current}`;
 
@@ -334,62 +81,10 @@ export default function ChatView() {
     };
   }, []);
 
-  // Load the user's processed documents
+  // Remove leftovers of earlier uploads that never finished (closed tab, lost connection).
+  // Runs in the background; it never touches documents that were processed successfully.
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadDocuments() {
-      try {
-        const {
-          data: { user },
-          error: userError,
-        } = await supabase.auth.getUser();
-
-        if (cancelled) return;
-
-        if (userError || !user) {
-          setDocumentsError("You must be logged in.");
-          return;
-        }
-
-        const { data: rows, error } = await supabase
-          .from("documents")
-          .select("id, title")
-          .eq("user_id", user.id)
-          .eq("processing_status", "processed")
-          .order("created_at", { ascending: false });
-
-        if (cancelled) return;
-
-        if (error) {
-          console.error(error);
-          setDocumentsError("Failed to load your documents.");
-          return;
-        }
-
-        const list: DocumentOption[] = rows ?? [];
-
-        setDocumentsError("");
-        setDocuments(list);
-        setSelectedId((current) =>
-          current && list.some((d) => d.id === current) ? current : (list[0]?.id ?? null)
-        );
-      } catch (error) {
-        console.error(error);
-        if (!cancelled) setDocumentsError("Failed to load your documents.");
-      }
-    }
-
-    loadDocuments();
-
-    // Remove leftovers of earlier uploads that never finished (closed tab, lost connection).
-    // Runs in the background; it never touches documents that were processed successfully.
     void cleanupUnfinishedUploads();
-
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -401,10 +96,10 @@ export default function ChatView() {
   useEffect(() => {
     if (typeof window === "undefined" || window.location.pathname !== "/dashboard/chat") return;
 
-    const ready = messages.find((m) => m.quizState?.status === "ready" && !m.quizState.navigated);
+    const ready = messages.find((m) => m.quizState?.status === "ready" && !openedQuizzesRef.current.has(m.id));
     if (!ready || ready.quizState?.status !== "ready") return;
 
-    patch(ready.id, { quizState: { ...ready.quizState, navigated: true } });
+    openedQuizzesRef.current.add(ready.id);
     router.push(`/dashboard/quiz/${ready.quizState.quizId}?from=chat`);
   }, [messages, router]);
 
@@ -565,8 +260,7 @@ export default function ChatView() {
       });
 
       // The new document becomes the one this chat is about
-      setDocuments((prev) => [{ id: result.documentId, title: result.title }, ...(prev ?? []).filter((d) => d.id !== result.documentId)]);
-      setSelectedId(result.documentId);
+      addDocument({ id: result.documentId, title: result.title });
     } catch (error) {
       if (isStale()) return;
 
@@ -662,58 +356,37 @@ export default function ChatView() {
         return;
       }
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
       let finished = false;
       let received = false;
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
+      await readChatStream(response.body, (event) => {
+        if (isStale()) return false;
 
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() ?? "";
-
-        for (const line of lines) {
-          if (!line.trim()) continue;
-
-          let event: { type: string; stage?: Stage; basis?: "previous_answer"; card?: CardData; sources?: Source[]; text?: string; message?: string };
-
-          try {
-            event = JSON.parse(line);
-          } catch {
-            continue;
+        if (event.type === "status" && event.stage) {
+          patch(answer.id, { stage: event.stage, ...(event.basis ? { basis: event.basis } : {}) });
+        } else if (event.type === "card" && event.card) {
+          const card = event.card;
+          if (card.kind === "confirm_quiz") {
+            requestedQuiz = card;
+            patch(answer.id, { card, quizState: { status: "generating" } });
+          } else {
+            patch(answer.id, { card });
           }
-
-          if (isStale()) return;
-
-          if (event.type === "status" && event.stage) {
-            patch(answer.id, { stage: event.stage, ...(event.basis ? { basis: event.basis } : {}) });
-          } else if (event.type === "card" && event.card) {
-            const card = event.card;
-            if (card.kind === "confirm_quiz") {
-              requestedQuiz = card;
-              patch(answer.id, { card, quizState: { status: "generating" } });
-            } else {
-              patch(answer.id, { card });
-            }
-          } else if (event.type === "sources" && event.sources) {
-            patch(answer.id, { sources: event.sources });
-          } else if (event.type === "delta" && event.text) {
-            received = true;
-            patch(answer.id, (m) => ({ content: m.content + event.text, stage: "answering" }));
-          } else if (event.type === "done") {
-            finished = true;
-            patch(answer.id, { stage: undefined });
-          } else if (event.type === "error") {
-            finished = true;
-            streamErrored = true;
-            patch(answer.id, { stage: undefined, error: event.message || "Something went wrong." });
-          }
+        } else if (event.type === "sources" && event.sources) {
+          patch(answer.id, { sources: event.sources });
+        } else if (event.type === "delta" && event.text) {
+          received = true;
+          const text = event.text;
+          patch(answer.id, (m) => ({ content: m.content + text, stage: "answering" }));
+        } else if (event.type === "done") {
+          finished = true;
+          patch(answer.id, { stage: undefined });
+        } else if (event.type === "error") {
+          finished = true;
+          streamErrored = true;
+          patch(answer.id, { stage: undefined, error: event.message || "Something went wrong." });
         }
-      }
+      });
 
       if (!finished && !isStale()) {
         patch(answer.id, {
@@ -896,79 +569,18 @@ export default function ChatView() {
             </div>
           )}
 
-          <form
-            className="mt-6"
-            onSubmit={(event) => {
-              event.preventDefault();
-              handleSend(input);
-            }}
-          >
-            <label htmlFor="chat-input" className="sr-only">
-              Ask a question about the document
-            </label>
-            <div className="flex items-end gap-2">
-              <button
-                type="button"
-                onClick={openFilePicker}
-                disabled={streaming || locked}
-                aria-label="Upload a document"
-                title="Upload a document"
-                className={`${secondaryButton} !h-10 !px-2.5`}
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-                </svg>
-              </button>
-              <textarea
-                id="chat-input"
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                onKeyDown={(event) => {
-                  // Enter sends, Shift+Enter adds a new line. Enter while choosing a character with an
-                  // input method (for example Chinese) must not send.
-                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    handleSend(input);
-                  }
-                }}
-                rows={2}
-                maxLength={MAX_INPUT}
-                disabled={locked}
-                placeholder={
-                  uploading
-                    ? "Wait until the document is ready..."
-                    : generatingQuiz
-                      ? "Wait until the quiz is ready..."
-                      : "Ask a question about this document..."
-                }
-                className="min-h-[3.25rem] flex-1 resize-none rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-indigo-500 focus:outline-none"
-              />
-
-              {streaming ? (
-                <button type="button" onClick={stop} className={secondaryButton + " !h-10"}>
-                  Stop
-                </button>
-              ) : (
-                <button type="submit" disabled={!input.trim() || !selectedId || locked} className={primaryButton}>
-                  Send
-                </button>
-              )}
-            </div>
-            <p className="mt-2 text-xs text-neutral-500">
-              Answers come from your document and can still be wrong. Check the sources. This chat is not
-              saved: it is cleared when you refresh the page.
-            </p>
-          </form>
+          <ChatComposer
+            input={input}
+            onInputChange={setInput}
+            onSend={handleSend}
+            onStop={stop}
+            onUploadClick={openFilePicker}
+            streaming={streaming}
+            locked={locked}
+            uploading={uploading}
+            generatingQuiz={generatingQuiz}
+            canSend={Boolean(selectedId)}
+          />
         </div>
       )}
 

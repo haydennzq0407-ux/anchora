@@ -1,19 +1,13 @@
 import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
+import { fail, isUuid } from "@/lib/api";
 import { generateQuiz } from "@/lib/quiz";
 
 export const maxDuration = 60;
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 const DEFAULT_COUNT = 5;
 const MAX_COUNT = 10;
-
-function fail(error: string, status: number) {
-  return NextResponse.json({ success: false, error }, { status });
-}
 
 export async function POST(request: Request) {
   try {
@@ -32,7 +26,7 @@ export async function POST(request: Request) {
     // 2. 读取参数：documentId 必填，count 可选（1–10，默认 5）
     const body = await request.json().catch(() => null);
 
-    if (!body || typeof body.documentId !== "string" || !UUID_PATTERN.test(body.documentId)) {
+    if (!body || typeof body.documentId !== "string" || !isUuid(body.documentId)) {
       return fail("A valid documentId is required.", 400);
     }
 
@@ -44,7 +38,7 @@ export async function POST(request: Request) {
     let topicId: string | null = null;
 
     if (body.topicId !== undefined && body.topicId !== null) {
-      if (typeof body.topicId !== "string" || !UUID_PATTERN.test(body.topicId)) {
+      if (typeof body.topicId !== "string" || !isUuid(body.topicId)) {
         return fail("topicId must be a valid id.", 400);
       }
 
@@ -118,7 +112,7 @@ export async function POST(request: Request) {
       chunks,
       topicNames,
       count,
-      model: process.env.QUIZ_MODEL,
+      model: process.env.QUIZ_MODEL || undefined,
       verifyAnswers: process.env.QUIZ_VERIFY_ANSWERS === "true",
       concurrency: Number(process.env.QUIZ_CONCURRENCY) || 2,
       budgetMs: Number(process.env.QUIZ_TIME_BUDGET_MS) || 50_000,

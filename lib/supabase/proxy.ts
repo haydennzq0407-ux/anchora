@@ -1,7 +1,6 @@
 // 在 Next.js 请求代理层刷新 Supabase 会话，并按登录状态保护页面路由。
 import { createServerClient } from "@supabase/ssr"; // 导入服务端Supabase客户端创建器。
 import { NextResponse, type NextRequest } from "next/server"; // 导入响应类和请求类型；type只用于类型检查。
-import { hasEnvVars } from "../utils"; // 导入环境变量配置检查；../表示上级目录。
 
 // 每个进入 Next.js 的请求调用此函数，返回更新过认证 cookie 的响应。
 export async function updateSession(request: NextRequest) { // 导出异步会话更新函数；request为Next.js请求对象。
@@ -9,13 +8,6 @@ export async function updateSession(request: NextRequest) { // 导出异步会�
   let supabaseResponse = NextResponse.next({ // let允许后续替换响应对象；next表示继续路由。
     request,
   });
-
-  // If the env vars are not set, skip proxy check. You can remove this
-  // once you setup the project.
-  // 未配置 Supabase 公共环境变量时跳过认证逻辑，允许项目初始启动。
-  if (!hasEnvVars) { // 未配置公共环境变量时跳过认证检查。
-    return supabaseResponse; // 直接继续请求。
-  }
 
   // With Fluid compute, don't put this client in a global environment
   // variable. Always create a new one on each request.
@@ -59,7 +51,6 @@ export async function updateSession(request: NextRequest) { // 导出异步会�
   if (
     request.nextUrl.pathname !== "/" && // 不是公开首页。
     !user && // 且没有已验证用户。
-    !request.nextUrl.pathname.startsWith("/login") &&
     !request.nextUrl.pathname.startsWith("/auth")
   ) {
     // no user, potentially respond by redirecting the user to the login page

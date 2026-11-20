@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
+import { fail } from "@/lib/api";
 import {
   GradingError,
   SubmitSchema,
@@ -9,10 +10,6 @@ import {
   scorePercent,
   type GradableQuestion,
 } from "@/lib/grading";
-
-function fail(error: string, status: number) {
-  return NextResponse.json({ success: false, error }, { status });
-}
 
 export async function POST(request: Request) {
   try {

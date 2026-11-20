@@ -1,13 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function fail(error: string, status: number) {
-  return NextResponse.json({ success: false, error }, { status });
-}
+import { fail, isUuid } from "@/lib/api";
 
 // 某份 quiz 最近一次作答的成绩摘要。聊天助手在你做完题回来时用它显示总结。
 // 还没作答过时返回 { attempted: false }。
@@ -18,7 +12,7 @@ export async function GET(
   try {
     const { quizId } = await params;
 
-    if (!UUID_PATTERN.test(quizId)) {
+    if (!isUuid(quizId)) {
       return fail("Invalid quiz id.", 400);
     }
 

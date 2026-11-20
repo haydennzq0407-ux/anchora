@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
 import DocumentPicker from "./DocumentPicker";
+import { useProcessedDocuments } from "./useProcessedDocuments";
 
-type DocumentOption = { id: string; title: string };
 type TopicPreview = { topic: string; mastery?: number; status?: string; answered?: number };
 
 type OverviewData = {
@@ -25,65 +24,25 @@ const statusLabel: Record<string, string> = {
 };
 
 export default function StudyOverview() {
-  const [documents, setDocuments] = useState<DocumentOption[]>([]);
-  const [selectedId, setSelectedId] = useState("");
-  const [documentsLoading, setDocumentsLoading] = useState(true);
-  const [data, setData] = useState<OverviewData | null>(null);
+  const { documents: loadedDocuments, error: documentsError, selectedId, setSelectedId } = useProcessedDocuments();
+  const [loadedData, setData] = useState<OverviewData | null>(null);
   const [dataLoading, setDataLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [progressError, setProgressError] = useState("");
+
+  const documents = loadedDocuments ?? [];
+  const documentsLoading = loadedDocuments === null && !documentsError;
+  const error = documentsError || progressError;
+  // Only show progress that belongs to the selected document
+  const data = loadedData?.documentId === selectedId ? loadedData : null;
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadDocuments() {
-      try {
-        const supabase = createClient();
-        const {
-          data: { user },
-          error: authError,
-        } = await supabase.auth.getUser();
-
-        if (authError || !user) throw new Error("Please log in to view your study progress.");
-
-        const { data: rows, error: queryError } = await supabase
-          .from("documents")
-          .select("id, title")
-          .eq("user_id", user.id)
-          .eq("processing_status", "processed")
-          .order("created_at", { ascending: false });
-
-        if (queryError) throw new Error("Unable to load your documents.");
-        if (cancelled) return;
-
-        const list: DocumentOption[] = rows ?? [];
-        setDocuments(list);
-        setSelectedId(list[0]?.id ?? "");
-      } catch (loadError) {
-        if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : "Unable to load your documents.");
-        }
-      } finally {
-        if (!cancelled) setDocumentsLoading(false);
-      }
-    }
-
-    loadDocuments();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!selectedId) {
-      setData(null);
-      return;
-    }
+    if (!selectedId) return;
 
     let cancelled = false;
 
     async function loadProgress() {
       setDataLoading(true);
-      setError("");
+      setProgressError("");
 
       try {
         const response = await fetch(`/api/mastery?documentId=${selectedId}`);
@@ -96,7 +55,7 @@ export default function StudyOverview() {
         if (!cancelled) setData(result as OverviewData);
       } catch (loadError) {
         if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : "Unable to load your study progress.");
+          setProgressError(loadError instanceof Error ? loadError.message : "Unable to load your study progress.");
         }
       } finally {
         if (!cancelled) setDataLoading(false);
@@ -135,7 +94,7 @@ export default function StudyOverview() {
           <DocumentPicker
             ariaLabel="Choose a document for the study overview"
             options={documents}
-            value={selectedId}
+            value={selectedId ?? ""}
             onChange={setSelectedId}
           />
         )}

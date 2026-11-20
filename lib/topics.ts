@@ -118,7 +118,7 @@ export async function assignTopics(
       temperature: 0.1,
       maxTokens: 8192,
       // 可在 .env.local 设置 TOPIC_MODEL，让划分 topic 用一个更快的模型
-      model: process.env.TOPIC_MODEL, // 有环境变量就指定模型，否则undefined让底层选默认模型。
+      model: process.env.TOPIC_MODEL || undefined, // 有环境变量就指定模型，否则undefined让底层选默认模型。
       // 划分 topic 不是关键路径：宁可快速退化为单一 topic，也不要让用户等几分钟
       timeoutMs: 30_000,
       attempts: 2,

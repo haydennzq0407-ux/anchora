@@ -1,13 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function fail(error: string, status: number) {
-  return NextResponse.json({ success: false, error }, { status });
-}
+import { fail, isUuid } from "@/lib/api";
 
 // 读取一份 quiz 用于作答。注意：只选需要的列，不返回正确答案、解析和引用原文。
 export async function GET(
@@ -17,7 +11,7 @@ export async function GET(
   try {
     const { quizId } = await params;
 
-    if (!UUID_PATTERN.test(quizId)) {
+    if (!isUuid(quizId)) {
       return fail("Invalid quiz id.", 400);
     }
 

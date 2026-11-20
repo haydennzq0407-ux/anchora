@@ -30,53 +30,59 @@ export default function DocumentsPage() {
     };
   }, []);
 
+  // Load the user's documents once when the page first opens
   useEffect(() => {
-    loadDocuments();
-  }, []);
+    let cancelled = false;
 
-  async function loadDocuments() {
-    setLoading(true);
+    async function loadDocuments() {
+      try {
+        // Get the currently logged-in user
+        const {
+          data: { user },
+          error: userError,
+        } = await supabase.auth.getUser();
 
-    try {
-      // Get the currently logged-in user
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
+        if (userError || !user) {
+          if (!cancelled) setMessage("You must be logged in.");
+          if (!cancelled) setLoading(false);
+          return;
+        }
 
-      if (userError || !user) {
-        setMessage("You must be logged in.");
-        setLoading(false);
-        return;
-      }
+        // First remove leftovers of uploads that never finished, so they are not listed
+        await cleanupUnfinishedUploads();
 
-      // First remove leftovers of uploads that never finished, so they are not listed
-      await cleanupUnfinishedUploads();
+        // Get documents belonging to the current user
+        const { data, error } = await supabase
+          .from("documents")
+          .select(
+            "id, title, file_name, file_type, storage_path, processing_status, error_message, created_at"
+          )
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false });
 
-      // Get documents belonging to the current user
-      const { data, error } = await supabase
-        .from("documents")
-        .select(
-          "id, title, file_name, file_type, storage_path, processing_status, error_message, created_at"
-        )
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
+        if (error) {
+          console.error(error);
+          if (!cancelled) setMessage(error.message);
+          if (!cancelled) setLoading(false);
+          return;
+        }
 
-      if (error) {
+        if (!cancelled) setDocuments(data ?? []);
+      } catch (error) {
         console.error(error);
-        setMessage(error.message);
-        setLoading(false);
-        return;
+        if (!cancelled) setMessage("Something went wrong.");
       }
 
-      setDocuments(data ?? []);
-    } catch (error) {
-      console.error(error);
-      setMessage("Something went wrong.");
+      if (!cancelled) setLoading(false);
     }
 
-    setLoading(false);
-  }
+    void loadDocuments();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function handleDelete(document: Document) {
     const confirmed = window.confirm(

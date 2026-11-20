@@ -1,11 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
+import { fail } from "@/lib/api";
 import { ReportSchema } from "@/lib/report";
-
-function fail(error: string, status: number) {
-  return NextResponse.json({ success: false, error }, { status });
-}
 
 // 学生报告"这道题有问题"。同一个人对同一道题只保留最新的一条报告。
 export async function POST(request: Request) {

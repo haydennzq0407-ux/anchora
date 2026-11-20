@@ -2,14 +2,8 @@ import { NextResponse } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
+import { fail, isUuid } from "@/lib/api";
 import { MasteryDataError, loadMastery } from "@/lib/mastery-data";
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function fail(error: string, status: number) {
-  return NextResponse.json({ success: false, error }, { status });
-}
 
 // 某份文档里每个 topic 的掌握程度：GET /api/mastery?documentId=...
 // 计算逻辑在 lib/mastery-data.ts，聊天助手也用同一份。
@@ -28,7 +22,7 @@ export async function GET(request: Request) {
 
     const documentId = new URL(request.url).searchParams.get("documentId");
 
-    if (!documentId || !UUID_PATTERN.test(documentId)) {
+    if (!documentId || !isUuid(documentId)) {
       return fail("A valid documentId is required.", 400);
     }
 

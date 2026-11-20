@@ -1,6 +1,5 @@
-import { NextResponse } from "next/server";
-
 import { createClient } from "@/lib/supabase/server";
+import { fail } from "@/lib/api";
 import { generateEmbedding } from "@/lib/openrouter";
 import {
   ChatRequestSchema,
@@ -21,10 +20,6 @@ import { MasteryDataError, loadMastery } from "@/lib/mastery-data";
 import { buildSummaryText, ensureSummaries } from "@/lib/summaries";
 
 export const maxDuration = 60;
-
-function fail(error: string, status: number) {
-  return NextResponse.json({ success: false, error }, { status });
-}
 
 /**
  * 聊天助手。
