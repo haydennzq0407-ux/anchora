@@ -130,5 +130,3 @@ lib/
 ## 开发状态
 
 此项目使用 Next.js App Router 与 Supabase。Chat 是唯一的资料上传入口；Documents 用于管理资料，Progress 展示学习进度。
-
-add
