@@ -9,7 +9,7 @@ const features = [
   {
     title: "Upload materials", // title=标题；字符串=页面显示文字。
     description: "Bring your documents together in one organised study library.", // description=说明文字。
-    paths: ["M21 15v4a2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "M17 8l-5-5-5 5", "M12 3v12"], // paths=SVG路径数组；M/L/H/V等字母和数字组成绘图指令。
+    paths: ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "M17 8l-5-5-5 5", "M12 3v12"], // paths=SVG路径数组；M/L/H/V等字母和数字组成绘图指令。
   },
   {
     title: "Generate quizzes", // title=标题属性；冒号后是字符串值。

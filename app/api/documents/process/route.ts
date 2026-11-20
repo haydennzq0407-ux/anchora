@@ -11,8 +11,12 @@ import { assignTopics } from "@/lib/topics";
 import { ensureSummaries } from "@/lib/summaries";
 import { discardDocument } from "@/lib/documents-cleanup";
 
-// 处理大文件可能超过默认的函数执行时间
-export const maxDuration = 60;
+// 处理大文件可能超过默认的函数执行时间。
+// Vercel 开启 Fluid compute 时 Hobby/Pro 都可以设到 300 秒；没开则 Hobby 最多只有 60 秒。
+export const maxDuration = 300;
+
+// 留 8 秒余量给收尾，避免被平台强制中断（要小于 maxDuration）
+const TIME_LIMIT_MS = (300 - 8) * 1000;
 
 const EMBED_BATCH_SIZE = 16;
 const INSERT_BATCH_SIZE = 50;
@@ -247,7 +251,7 @@ export async function POST(request: Request) {
 
     // 5.8 按主题生成摘要。文档此时已经是 processed：摘要失败或超时都不影响文档，
     //     没生成完的会在聊天里被问到“总结”时继续补。留出时间余量，避免超过 maxDuration。
-    const summaryBudgetMs = Math.min(25_000, 52_000 - (Date.now() - startedAt));
+    const summaryBudgetMs = Math.min(25_000, TIME_LIMIT_MS - (Date.now() - startedAt));
     let summaryCount = 0;
 
     if (summaryBudgetMs >= 8_000) {
