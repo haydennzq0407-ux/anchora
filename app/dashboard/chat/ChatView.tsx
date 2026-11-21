@@ -256,7 +256,6 @@ export default function ChatView() {
       patch(card.id, {
         uploadStatus: "done",
         fileName: result.title,
-        detail: `${result.chunkCount} passages, ${result.topicCount} topics`,
       });
 
       // The new document becomes the one this chat is about
@@ -269,8 +268,7 @@ export default function ChatView() {
 
       patch(card.id, {
         uploadStatus: "failed",
-        detail: known ? error.message : "Something went wrong while uploading. Please try again.",
-        linkLabel: known ? error.linkLabel : undefined,
+        detail: "Upload failed. Please try again.",
       });
     } finally {
       if (!isStale()) setUploading(false);

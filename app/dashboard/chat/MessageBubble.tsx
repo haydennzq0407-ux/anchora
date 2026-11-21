@@ -102,19 +102,19 @@ function UploadCard({ message }: { message: ChatMessage }) {
             <Spinner className="h-4 w-4" />
             {status === "uploading"
               ? "Uploading..."
-              : "Processing: reading the text, creating topics and embeddings. This can take a minute or more, please keep this page open."}
+              : "Finishing your upload..."}
           </p>
         )}
 
         {status === "done" && (
           <p className="mt-1.5 text-sm text-emerald-700">
-            Ready. {message.detail}. Ask me anything about it.
+            Upload successful.
           </p>
         )}
 
         {status === "failed" && (
           <p role="alert" className="mt-1.5 text-sm text-red-600">
-            {message.detail}{" "}
+            Upload failed. Please try again.{" "}
             {message.linkLabel && (
               <Link href="/dashboard/documents" className="font-medium underline underline-offset-4">
                 {message.linkLabel}
