@@ -1,11 +1,11 @@
 // Suspense 在异步页面内容加载时展示占位布局。
-import { Suspense } from "react";
-import DashboardContent from "./DashboardContent";
+import { Suspense } from "react"; // 导入异步加载边界组件。
+import DashboardContent from "./DashboardContent"; // 导入仪表盘内容。
 
 // Dashboard 的路由入口：内容就绪前显示骨架屏。
-export default function DashboardPage() {
+export default function DashboardPage() { // 默认导出仪表盘路由组件。
   // DashboardContent 尚未完成加载时显示下面的骨架屏。
-  return (
+  return ( // 返回Suspense边界。
     <Suspense
       fallback={
         <div className="animate-pulse space-y-3" aria-busy="true">
@@ -19,7 +19,7 @@ export default function DashboardPage() {
       }
     >
       {/* 异步读取用户资料并渲染 dashboard 主内容。 */}
-      <DashboardContent />
+      <DashboardContent />{/* 渲染仪表盘真实内容；/>自闭合组件。 */}
     </Suspense>
   );
 }

@@ -1,7 +1,7 @@
-export type Status = "weak" | "learning" | "mastered" | "insufficient_data";
-export type Tendency = "weak" | "learning" | "mastered";
+export type Status = "weak" | "learning" | "mastered" | "insufficient_data"; // 正式掌握状态联合类型；|表示可选字符串。
+export type Tendency = "weak" | "learning" | "mastered"; // 掌握倾向的联合类型。
 
-export type TopicRow = {
+export type TopicRow = { // 单个主题掌握度行的数据结构。
   topic: string;
   topicId: string | null;
   current: boolean;
@@ -16,9 +16,9 @@ export type TopicRow = {
   explanation: string;
 };
 
-export type NotPractisedTopic = { topic: string; topicId: string };
+export type NotPractisedTopic = { topic: string; topicId: string }; // 未练习主题的名称和ID。
 
-export type HistoryPoint = {
+export type HistoryPoint = { // 趋势图中的单次测验数据点。
   attemptId: string;
   completedAt: string;
   correct: number;
@@ -26,7 +26,7 @@ export type HistoryPoint = {
   scorePercent: number;
 };
 
-export type MasteryData = {
+export type MasteryData = { // 掌握度页面整体数据结构。
   documentId: string;
   totals: {
     answered: number;
