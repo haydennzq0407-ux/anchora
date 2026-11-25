@@ -231,7 +231,7 @@ export default function ProgressView() { // 默认导出进度页面客户端组
       )}
 
       {ready && data && ( // 数据属于当前文档且ready时渲染报告。
-        <MasteryReport data={data} practisingKey={practisingKey} onPractice={handlePractice} />{/* 传入统计数据、加载主题和练习回调。 */}
+        <MasteryReport data={data} practisingKey={practisingKey} onPractice={handlePractice} />/* 传入统计数据、加载主题和练习回调。 */
       )}
     </div>
   );

@@ -134,7 +134,7 @@ export function TopicCard({ row, practisingKey, onPractice }: PracticeProps & { 
             label="Practice this topic"
             practisingKey={practisingKey}
             onPractice={onPractice}
-          />{/* 将主题ID、按钮文字及当前练习状态传给按钮。 */}
+          />/* 将主题ID、按钮文字及当前练习状态传给按钮。 */
         ) : (
           <p className="text-xs text-neutral-500">
             This topic no longer exists because the document was processed again.

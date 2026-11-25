@@ -1,8 +1,8 @@
 // OpenRouter 的 embeddings API 地址。
 const OPENROUTER_EMBEDDINGS_URL = "https://openrouter.ai/api/v1/embeddings"; // const常量；全大写命名；URL为API端点字符串。
 
-// 可以用 EMBEDDING_MODEL 环境变量更换模型；否则使用默认免费模型。
-const EMBEDDING_MODEL = process.env.EMBEDDING_MODEL; // 从环境变量读取可配置的向量模型名称。
+// 可用 EMBEDDING_MODEL 环境变量覆盖；默认使用 OpenRouter 当前可用的 Nemotron 3.5 Embed。
+const EMBEDDING_MODEL = process.env.EMBEDDING_MODEL;
 
 const MAX_RETRIES = 3; // 最多额外重试次数；数值3。
 

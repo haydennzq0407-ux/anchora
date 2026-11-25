@@ -8,7 +8,7 @@ export default function Logo({ href = "/" }: { href?: string }) { // 默认导�
       href={href}
       className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-tight text-neutral-900"
     >
-      >{/* href指定目标路径；className指定Tailwind样式；inline-flex=行内弹性布局，items-center=居中，gap-2=间距，font-semibold=半粗，tracking-tight=字距紧。 */}
+      {/* href指定目标路径；className指定Tailwind样式；inline-flex=行内弹性布局，items-center=居中，gap-2=间距，font-semibold=半粗，tracking-tight=字距紧。 */}
       {/* A字母标志：span是行内容器；flex居中；h/w控制高宽；rounded-lg圆角；bg/text指定颜色。 */}
       <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white">{/* <span开始标签；className属性名；引号包住样式类。 */}
         A{/* 文本节点：品牌图标字母。 */}
