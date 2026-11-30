@@ -1,6 +1,7 @@
 import { Suspense } from "react"; // 导入React异步加载边界组件。
 import Logo from "@/app/components/Logo"; // 导入品牌Logo组件；@/为项目根目录别名。
 import Navigation from "@/app/components/Navigation"; // 导入共用导航组件。
+import Sidebar from "./Sidebar"; // 桌面端左侧导航。
 import { logout } from "./actions"; // 导入服务端退出登录动作。
 
 export default function DashboardLayout({ // 默认导出仪表盘布局；从props解构children。
@@ -9,8 +10,14 @@ export default function DashboardLayout({ // 默认导出仪表盘布局；从pr
   children: React.ReactNode; // children是React可渲染节点；分号结束类型字段。
 }) { // )结束参数，{开始函数体。
   return ( // 返回包住所有dashboard页面的共享外壳。
-    <div className="min-h-screen bg-stone-50">{/* div是通用容器；min-h-screen=至少全屏高；bg-stone-50=浅石色背景。 */}
-      <header className="sticky top-0 z-40 border-b border-white/70 bg-[#fffaf4]/72 shadow-[0_8px_30px_rgba(105,69,44,0.06)] backdrop-blur-2xl backdrop-saturate-150">{/* header=页头；sticky固定在顶部；z-40层级；其余类设置边框、半透明底色、阴影和模糊。 */}
+    <div className="min-h-screen bg-stone-50 md:flex">{/* div是通用容器；min-h-screen=至少全屏高；bg-stone-50=浅石色背景。 */}
+      {/* 桌面端侧边栏；Navigation 类组件读取路径，需要放进 Suspense。 */}
+      <Suspense fallback={<div aria-hidden="true" className="hidden w-60 shrink-0 md:block" />}>
+        <Sidebar />
+      </Suspense>
+
+      <div className="min-w-0 flex-1">
+      <header className="sticky top-0 z-40 md:hidden border-b border-white/70 bg-[#fffaf4]/72 shadow-[0_8px_30px_rgba(105,69,44,0.06)] backdrop-blur-2xl backdrop-saturate-150">{/* header=页头；sticky固定在顶部；z-40层级；其余类设置边框、半透明底色、阴影和模糊。 */}
         <div className="mx-auto flex min-h-16 max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6 md:flex-nowrap">{/* 容器居中；flex为弹性布局；min-h/max-w控制尺寸；flex-wrap允许换行；gap-x/y为横纵间距；px/py为内距；sm/md是断点前缀。 */}
           <div className="flex min-w-0 flex-1 items-center justify-between gap-3 md:flex-none">{/* 主行布局；min-w-0允许收缩；flex-1占余宽；justify-between两端对齐；md:flex-none在中屏取消伸展。 */}
             <Logo href="/dashboard" />{/* Logo组件；href属性给出仪表盘首页路径。 */}
@@ -77,7 +84,8 @@ export default function DashboardLayout({ // 默认导出仪表盘布局；从pr
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">{children}{/* main=主要内容区；宽度居中；断点前后调整内距；{children}插入当前子页面。 */}</main>
+      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10 md:px-12 md:py-10">{children}{/* main=主要内容区；宽度居中；断点前后调整内距；{children}插入当前子页面。 */}</main>
+      </div>
     </div>
   ); // )闭合return的JSX分组；分号结束语句。
 } // }结束布局函数。

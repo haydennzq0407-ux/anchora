@@ -1,7 +1,7 @@
 // Next.js 用 Metadata 类型检查页面标题、描述等 SEO 元数据。
 import type { Metadata } from "next"; // import=导入；type=只导入类型；花括号选取Metadata；from指定模块；分号结束。
 // Geist 是全站使用的字体，由 Next 字体优化功能加载。
-import { Geist } from "next/font/google"; // Geist=字体函数；/表示模块路径层级。
+import { Fraunces, Geist } from "next/font/google"; // Geist=字体函数；/表示模块路径层级。
 // 引入 Tailwind 和主题颜色变量等全局样式。
 import "./globals.css"; // CSS副作用导入；./指当前目录；.css是样式文件。
 
@@ -25,6 +25,13 @@ const geistSans = Geist({ // 调用Geist字体函数；()传参；{}是选项对
   subsets: ["latin"], // subsets=字符集列表；[]数组；latin=拉丁字母集。
 }); // })分别结束对象和函数调用；分号结束常量声明。
 
+// 标题衬线字体，生成 --font-fraunces 变量供 Tailwind 的 font-display 使用。
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
+  display: "swap",
+  subsets: ["latin"],
+});
+
 // 根布局包住 app 下所有页面，是全站 HTML 外壳。
 export default function RootLayout({ // export default=默认导出；function=函数；RootLayout=函数名；{}从参数对象解构属性。
   children, // children=传入的页面内容；逗号表示参数对象还有其他属性。
@@ -34,9 +41,9 @@ export default function RootLayout({ // export default=默认导出；function=�
   return ( // return=返回要渲染的元素；圆括号跨行包住JSX。
     <html lang="en">{/* html=根HTML元素；lang=en声明页面语言为英语；标签尖括号表示开始/结束。 */}
       {/* 应用字体和抗锯齿。 */}
-      <body className={`${geistSans.className} antialiased`}>{/* body=页面主体；className=CSS类；反引号模板字符串；${...}=插入字体类；点号取className属性；空格分隔两个类；antialiased=平滑字体。 */}
+      <body className={`${geistSans.className} ${fraunces.variable} antialiased`}>{/* body=页面主体；className=CSS类；反引号模板字符串；${...}=插入字体类；点号取className属性；空格分隔两个类；antialiased=平滑字体。 */}
         {children}{/* 花括号把JS变量插入JSX；children就是当前页面内容。 */}
       </body>
     </html>
   ); // )结束return的JSX分组；;结束return语句。
-} // }结束RootLayout函数。
+} 

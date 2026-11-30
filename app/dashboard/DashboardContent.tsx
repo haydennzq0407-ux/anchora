@@ -64,7 +64,7 @@ export default async function DashboardContent() { // 默认导出服务端异�
       <p className="text-sm text-neutral-500">
         @{profile.username}
       </p>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight text-neutral-900">
+      <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight text-neutral-900">
         Hello, {name}
       </h1>
       <p className="mt-2 text-sm text-neutral-500">
@@ -77,7 +77,7 @@ export default async function DashboardContent() { // 默认导出服务端异�
       <div className="mt-8 grid gap-4 sm:grid-cols-2">{/* grid网格布局；gap-4格间距；sm起两列；mt-8上边距。 */}
         <Link
           href="/dashboard/chat"
-          className="group rounded-2xl border border-neutral-200 bg-white p-6 transition hover:border-neutral-300 hover:shadow-sm"
+          className="group rounded-2xl border border-coral-200 bg-coral-50 p-6 transition hover:border-coral-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600"
         >{/* href为聊天路由；className设卡片样式；group允许子元素响应悬停。 */}
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white">{/* flex容器；h/w高度宽度；items/justify居中；bg/text设置图标配色。 */}
             <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{/* svg绘制矢量图；className定尺寸；viewBox设坐标；stroke属性设线条；aria-hidden隐藏装饰图。 */}
@@ -86,7 +86,7 @@ export default async function DashboardContent() { // 默认导出服务端异�
               <path d="M12 3v12" />
             </svg>
           </div>
-          <h2 className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-neutral-900">{/* h2次级标题；mt上边距；flex对齐图标文字；text/font设置文字样式。 */}
+          <h2 className="mt-4 flex items-center gap-1.5 text-base font-semibold text-neutral-900">{/* h2次级标题；mt上边距；flex对齐图标文字；text/font设置文字样式。 */}
             Chat with a document
             <span className="transition group-hover:translate-x-0.5" aria-hidden="true">→</span>{/* 箭头在卡片悬停时轻微右移；aria-hidden避免读屏重复。 */}
           </h2>
@@ -97,7 +97,7 @@ export default async function DashboardContent() { // 默认导出服务端异�
 
         <Link
           href="/dashboard/documents"
-          className="group rounded-2xl border border-neutral-200 bg-white p-6 transition hover:border-neutral-300 hover:shadow-sm"
+          className="group rounded-2xl border border-neutral-200 bg-white p-6 transition hover:border-neutral-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600"
         >{/* 链接到已上传文档管理页；外观类控制卡片和悬停阴影。 */}
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">{/* 图标背景盒；尺寸、居中和靛蓝色样式。 */}
             <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{/* SVG属性说明同上：尺寸、坐标、描边以及装饰图无障碍隐藏。 */}
@@ -106,7 +106,7 @@ export default async function DashboardContent() { // 默认导出服务端异�
               <path d="M8 13h8M8 17h5" />
             </svg>
           </div>
-          <h2 className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-neutral-900">{/* 文档卡片标题，flex将文字与箭头横向排列。 */}
+          <h2 className="mt-4 flex items-center gap-1.5 text-base font-semibold text-neutral-900">{/* 文档卡片标题，flex将文字与箭头横向排列。 */}
             My documents
             <span className="transition group-hover:translate-x-0.5" aria-hidden="true">→</span>{/* 装饰箭头，悬停时向右移动。 */}
           </h2>

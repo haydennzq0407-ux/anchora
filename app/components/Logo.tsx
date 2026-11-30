@@ -2,7 +2,13 @@
 import Link from "next/link"; // 导入Next站内链接组件；from后是模块路径。
 
 // 可复用的品牌标识；调用方可传入链接地址，不传时回到首页。
-export default function Logo({ href = "/" }: { href?: string }) { // 默认导出Logo函数；解构href；=提供首页默认值；?表示可选字符串。
+export default function Logo({
+  href = "/",
+  compact = false, // compact=只显示图标，侧边栏收起时使用。
+}: {
+  href?: string;
+  compact?: boolean;
+}) { // 默认导出Logo函数；解构href；=提供首页默认值；?表示可选字符串。
   return ( // 返回JSX界面。
     <Link
       href={href}
@@ -13,7 +19,8 @@ export default function Logo({ href = "/" }: { href?: string }) { // 默认导�
       <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white">{/* <span开始标签；className属性名；引号包住样式类。 */}
         A{/* 文本节点：品牌图标字母。 */}
       </span>
-      Anchora{/* 品牌名称文本。 */}
+      {/* 收起模式下文字只给读屏；否则用衬线标题字体。 */}
+      <span className={compact ? "sr-only" : "font-display text-lg"}>Anchora</span>
     </Link>
   );
 }

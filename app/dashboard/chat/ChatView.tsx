@@ -3,7 +3,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent } from "react"; // 导入React生命周期、引用、状态Hook和拖拽事件类型。
 import { useRouter } from "next/navigation"; // 导入客户端导航Hook。
 import { createClient } from "@/lib/supabase/client"; // 导入浏览器数据库客户端工厂。
-import DocumentPicker from "../DocumentPicker"; // 导入文档选择组件。
+import DocumentPicker from "../DocumentPicker";
+import DocumentRail from "./DocumentRail"; // 桌面端左侧文档栏。 // 导入文档选择组件。
 import { useProcessedDocuments } from "../useProcessedDocuments"; // 导入文档列表和选中状态Hook。
 import { ACCEPTED_FILES, UploadError, cleanupUnfinishedUploads, fileProblem, uploadAndProcess } from "@/lib/upload"; // 导入文件限制、错误类、清理、校验和上传函数。
 import { buildQuizSummaryText } from "@/lib/quiz-summary"; // 导入测验结果摘要生成器。
@@ -22,11 +23,18 @@ const STARTERS = [ // 空聊天页面展示的建议问题数组。
   "What are the most important points to remember?",
 ];
 
+// 快捷操作：label 是按钮文字，text 是实际发送的问题。
+const QUICK_ACTIONS = [
+  { label: "Explain simply", text: "Explain your last answer in simpler terms." },
+  { label: "Summarize this section", text: "Summarize the key points from your last answer." },
+  { label: "Quiz me on this", text: "Quiz me on this document." },
+];
+
 const primaryButton = // 共用主要按钮样式。
-  "inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50  ";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50  ";
 
 const secondaryButton = // 共用次要按钮样式。
-  "inline-flex h-9 items-center justify-center rounded-lg border border-neutral-200 px-3 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50   ";
+  "inline-flex h-10 items-center justify-center rounded-lg border border-neutral-300 bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600 disabled:cursor-not-allowed disabled:opacity-50   ";
 
 export default function ChatView() { // 默认导出聊天主界面客户端组件。
   const { documents, error: documentsError, selectedId, setSelectedId, addDocument } = useProcessedDocuments(); // 读取文档状态；error属性重命名为documentsError。
@@ -418,7 +426,7 @@ export default function ChatView() { // 默认导出聊天主界面客户端组�
 
   return ( // 渲染拖放区、标题、消息列表和输入框。
     <div
-      className="relative max-w-3xl"
+      className="relative lg:flex lg:gap-8"
       onDragEnter={(event) => { // 拖入时检测文件并启用高亮。
         if (handleFileDrag(event) && !streaming && !locked) setDragActive(true);
       }}
@@ -441,9 +449,33 @@ export default function ChatView() { // 默认导出聊天主界面客户端组�
         }}
       />{/* 隐藏文件选择框；accept限制文件类型；ref供上传按钮触发。 */}
 
+      {/* 桌面端左侧文档栏：有已处理文档时显示。 */}
+
+      {hasDocuments && documents && (
+
+        <DocumentRail
+
+          documents={documents}
+
+          selectedId={selectedId}
+
+          onSelect={changeDocument}
+
+          onUpload={openFilePicker}
+
+          disabled={locked || streaming}
+
+        />
+
+      )}
+
+      {/* 右侧聊天内容列。 */}
+
+      <div className="min-w-0 max-w-3xl flex-1">
+
       <div className="flex flex-wrap items-end justify-between gap-4">{/* 标题和控件横向/换行布局；两侧对齐并留间距。 */}
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Chat</h1>
+          <h1 className="font-display text-4xl font-semibold tracking-tight text-neutral-900">Chat</h1>
           <p className="mt-1.5 text-sm text-neutral-500">
             Ask questions about one of your documents. Answers show where they come from.
           </p>
@@ -451,13 +483,15 @@ export default function ChatView() { // 默认导出聊天主界面客户端组�
 
         <div className="flex items-center gap-2">
           {documents && documents.length > 1 && ( // 多个文档时提供选择器。
-            <DocumentPicker
+            <div className="lg:hidden">
+              <DocumentPicker
               ariaLabel="Choose a document for chat"
               options={documents}
               value={selectedId ?? ""}
               onChange={changeDocument}
               disabled={locked}
             />
+            </div>
           )}
 
           <button type="button" onClick={resetChat} disabled={messages.length === 0 || locked} className={secondaryButton}>{/* 重置聊天；无消息或后台锁定时禁用。 */}
@@ -467,7 +501,7 @@ export default function ChatView() { // 默认导出聊天主界面客户端组�
       </div>
 
       {documents && documents.length === 1 && selectedTitle && ( // &&逐条件短路；仅单文档时展示标题。
-        <p className="mt-3 text-sm text-neutral-600">{selectedTitle}</p>
+        <p className="mt-3 text-sm font-medium text-neutral-700 lg:hidden">{selectedTitle}</p>
       )}
 
       {documentsError && ( // 有错误文本时显示可访问的错误提示。
@@ -522,7 +556,7 @@ export default function ChatView() { // 默认导出聊天主界面客户端组�
 
           {chatMessages.length === 0 && !locked && ( // 初始状态且未锁定时显示建议问题。
             <div
-              className={`${messages.length > 0 ? "mt-4 " : ""}rounded-2xl border border-dashed border-neutral-300 px-6 py-10 text-center `}
+              className={`${messages.length > 0 ? "mt-4 " : ""}rounded-2xl border border-dashed border-coral-300 bg-coral-50 px-6 py-10 text-center `}
             >
               <p className="text-sm font-medium text-neutral-900">Ask about your document</p>
               <p className="mt-1 text-sm text-neutral-500">
@@ -535,7 +569,7 @@ export default function ChatView() { // 默认导出聊天主界面客户端组�
                     type="button"
                     onClick={() => handleSend(starter)}
                     disabled={streaming}
-                    className="rounded-full border border-neutral-200 px-3 py-1.5 text-xs text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50"
+                    className="min-h-10 rounded-full border border-neutral-300 bg-white px-4 py-2 text-sm text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600 disabled:opacity-50"
                   >
                     {starter}
                   </button>
@@ -567,6 +601,38 @@ export default function ChatView() { // 默认导出聊天主界面客户端组�
             </div>
           )}
 
+          {/* 有对话后显示快捷操作，只是替你发送一句话，不新增任何逻辑。 */}
+
+          {chatMessages.length > 0 && !locked && (
+
+            <div className="mt-6 flex flex-wrap gap-2">
+
+              {QUICK_ACTIONS.map((action) => (
+
+                <button
+
+                  key={action.label}
+
+                  type="button"
+
+                  onClick={() => handleSend(action.text)}
+
+                  disabled={streaming}
+
+                  className="min-h-10 rounded-full border border-neutral-300 bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600 disabled:opacity-50"
+
+                >
+
+                  {action.label}
+
+                </button>
+
+              ))}
+
+            </div>
+
+          )}
+
           <ChatComposer
             input={input}
             onInputChange={setInput}
@@ -582,9 +648,11 @@ export default function ChatView() { // 默认导出聊天主界面客户端组�
         </div>
       )}
 
+      </div>
+
       {dragActive && ( // 拖入文件时显示覆盖层提示放开鼠标。
-        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-indigo-500 bg-indigo-50/90 p-6 text-center">
-          <p className="text-sm font-medium text-indigo-800">
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-coral-600 bg-coral-50/90 p-6 text-center">
+          <p className="text-sm font-medium text-coral-800">
             Drop one PDF or Word document to upload
           </p>
         </div>

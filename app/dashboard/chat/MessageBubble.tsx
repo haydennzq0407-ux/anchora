@@ -1,3 +1,6 @@
+"use client"; // 复制按钮用到 useState。
+
+import { useState } from "react";
 import Link from "next/link"; // 导入站内链接组件。
 import Spinner from "@/app/components/Spinner"; // 导入加载图标。
 import type { LinkCard, QuizConfirmCard } from "@/lib/chat"; // 仅导入聊天卡片类型。
@@ -21,7 +24,7 @@ function AnswerText({ message }: { message: ChatMessage }) { // 显示答案并�
   const parts = message.content.split(/(\[\d+\])/g); // 正则捕获方括号数字；split保留捕获组；g匹配全部。
 
   return (
-    <p className="whitespace-pre-wrap text-sm leading-relaxed text-neutral-800">
+    <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-neutral-800">
       {parts.map((part, i) => { // map逐段生成文本或引用按钮。
         const match = /^\[(\d+)\]$/.exec(part); // 检查整段是否只含引用编号；括号捕获数字。
         const n = match ? Number(match[1]) : 0; // 匹配时转数字，否则用0。
@@ -34,7 +37,7 @@ function AnswerText({ message }: { message: ChatMessage }) { // 显示答案并�
               type="button"
               onClick={() => openSource(message.id, n)}
               aria-label={`Show source ${n}`}
-              className="mx-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-indigo-50 px-1 align-baseline text-[10px] font-semibold text-indigo-700 transition hover:bg-indigo-100"
+              className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded bg-coral-100 px-1 align-baseline text-xs font-semibold text-coral-800 transition hover:bg-coral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600"
             >
               {n}
             </button>
@@ -52,12 +55,12 @@ function SourceList({ message }: { message: ChatMessage }) { // 根据答案引�
   const cited = message.sources.filter((s) => message.content.includes(`[${s.n}]`)); // 仅保留正文中引用过的来源。
 
   const item = (s: Source) => ( // 定义单个来源列表项渲染函数。
-    <li key={s.n} id={sourceAnchor(message.id, s.n)} className="rounded-lg bg-neutral-50 px-3 py-2">
+    <li key={s.n} id={sourceAnchor(message.id, s.n)} className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3">
       <details>
-        <summary className="cursor-pointer text-xs font-medium text-neutral-600">
+        <summary className="cursor-pointer text-sm font-semibold text-neutral-700">
           [{s.n}] {s.page !== null ? `Page ${s.page}` : "Document text"}
         </summary>
-        <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-neutral-600">
+        <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-neutral-600">
           {s.text}
         </p>
       </details>
@@ -67,7 +70,7 @@ function SourceList({ message }: { message: ChatMessage }) { // 根据答案引�
   if (cited.length > 0) { // 有引用时展开显示被引用来源。
     return (
       <div className="mt-3">
-        <p className="text-xs font-medium text-neutral-500">Sources</p>
+        <p className="text-sm font-semibold text-neutral-600">Sources</p>
         <ul className="mt-1.5 space-y-1.5">{cited.map(item)}</ul>
       </div>
     );
@@ -94,7 +97,7 @@ function UploadCard({ message }: { message: ChatMessage }) { // 渲染聊天中�
 
   return (
     <li className="flex justify-start">
-      <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-neutral-200 bg-white px-4 py-3">
+      <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-neutral-200 bg-white p-4">
         <p className="text-xs font-medium text-neutral-500">{message.fileName}</p>
 
         {busy && ( // 忙碌时显示加载动画和阶段文案。
@@ -107,7 +110,7 @@ function UploadCard({ message }: { message: ChatMessage }) { // 渲染聊天中�
         )}
 
         {status === "done" && ( // 成功时显示绿色提示。
-          <p className="mt-1.5 text-sm text-emerald-700">
+          <p className="mt-1.5 text-sm text-sage-700">
             Upload successful.
           </p>
         )}
@@ -130,7 +133,7 @@ function UploadCard({ message }: { message: ChatMessage }) { // 渲染聊天中�
 function LinkCardView({ card }: { card: LinkCard }) { // 渲染服务器提供的普通链接卡片。
   return ( // 返回段落链接。
     <p className="mt-3 text-sm">
-      <Link href={card.href} className="font-medium text-indigo-600 underline underline-offset-4">
+      <Link href={card.href} className="font-semibold text-coral-600 underline underline-offset-4">
         {card.label} &rarr;
       </Link>
     </p>
@@ -147,7 +150,7 @@ function QuizCardView({ // 渲染聊天中出题确认/生成状态卡片。
   const target = card.topicName ? `on \u201c${card.topicName}\u201d` : "on the whole document"; // 有主题名时显示主题，否则显示整篇文档。
 
   return (
-    <div className="mt-3 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-3">
+    <div className="mt-3 rounded-xl border border-coral-200 bg-coral-50 px-3 py-3">
       {state.status === "generating" && (
         <p role="status" className="flex items-center gap-2 text-sm text-neutral-700">
           <Spinner className="h-4 w-4" />
@@ -166,6 +169,31 @@ function QuizCardView({ // 渲染聊天中出题确认/生成状态卡片。
   );
 }
 
+// 复制回答：写入剪贴板，1.5 秒后恢复文字。
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // 浏览器拒绝剪贴板权限时静默忽略。
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      className="mt-3 inline-flex h-9 items-center rounded-lg px-2.5 text-sm font-medium text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600"
+    >
+      {copied ? "Copied" : "Copy answer"}
+    </button>
+  );
+}
+
 export default function MessageBubble({ // 默认导出消息气泡组件。
   message,
 }: { // props包含一条ChatMessage。
@@ -178,7 +206,7 @@ export default function MessageBubble({ // 默认导出消息气泡组件。
   if (message.role === "user") { // 用户消息靠右显示。
     return (
       <li className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-indigo-600 px-4 py-2.5 text-sm leading-relaxed text-white">
+        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-coral-600 px-4 py-2.5 text-sm leading-relaxed text-white">
           {message.content}
         </p>
       </li>
@@ -189,7 +217,7 @@ export default function MessageBubble({ // 默认导出消息气泡组件。
 
   return (
     <li className="flex justify-start">
-      <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-neutral-200 bg-white px-4 py-3">
+      <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-neutral-200 bg-white p-4">
         {waiting && ( // 条件显示助手思考/搜索/回答阶段。
           <p role="status" className="flex items-center gap-2 text-sm text-neutral-500">
             <Spinner className="h-4 w-4" />
@@ -217,7 +245,9 @@ export default function MessageBubble({ // 默认导出消息气泡组件。
           </p>
         )}
 
-        <SourceList message={message} />{/* 渲染引用来源列表。 */}
+        <SourceList message={message} />
+
+        {message.stage === undefined && message.content !== "" && <CopyButton text={message.content} />}{/* 渲染引用来源列表。 */}
 
         {message.card?.kind === "link" && <LinkCardView card={message.card} />}{/* 卡片类型为link时渲染链接卡片。 */}
 

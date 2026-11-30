@@ -129,10 +129,10 @@ export default function ProgressView() { // 默认导出进度页面客户端组
     <div>{/* 页面根容器。 */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">
+          <h1 className="font-display text-4xl font-semibold tracking-tight text-neutral-900">
             Progress
           </h1>
-          <p className="mt-1.5 text-sm text-neutral-500">
+          <p className="mt-1.5 text-sm text-neutral-600">
             See which topics you have mastered and which need more practice.
           </p>
         </div>
@@ -172,7 +172,7 @@ export default function ProgressView() { // 默认导出进度页面客户端组
       {practisingKey && ( // 正在生成时显示状态卡片和Spinner。
         <p
           role="status"
-          className="mt-6 flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-700"
+          className="mt-6 flex items-center gap-2 rounded-lg border border-coral-200 bg-coral-50 px-3 py-2 text-sm text-coral-800"
         >
           <Spinner className="h-4 w-4" />{/* 加载图标组件；className设宽高。 */}
           Generating a {PRACTICE_QUESTION_COUNT}-question quiz{practisingName ? ` on ${practisingName}` : ""}.
@@ -197,7 +197,7 @@ export default function ProgressView() { // 默认导出进度页面客户端组
           </p>
           <Link
             href="/dashboard/chat"
-            className="mt-5 inline-flex h-9 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500"
+            className="mt-5 inline-flex h-11 items-center rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600 focus-visible:ring-offset-2"
           >
             Go to Chat to upload
           </Link>

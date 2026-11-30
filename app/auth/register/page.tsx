@@ -5,7 +5,7 @@ import { FormEvent, useState } from "react"; // 导入表单提交事件类型�
 import Link from "next/link"; // 导入站内跳转组件。
 import { useRouter } from "next/navigation"; // 导入客户端路由Hook。
 import { createClient } from "@/lib/supabase/client"; // 导入浏览器Supabase客户端。
-import Logo from "@/app/components/Logo"; // 导入品牌标志。
+import AuthShell from "@/app/components/AuthShell"; // 导入品牌标志。
 import Spinner from "@/app/components/Spinner"; // 导入加载动画。
 
 // 注册页面：收集个人资料与登录凭据，调用 Supabase Auth 创建用户。
@@ -72,32 +72,20 @@ export default function RegisterPage() { // 默认导出注册页面组件。
 
   // 所有输入框共用的外观样式。
   const inputClass = // 所有输入框共用的Tailwind样式。
-    "h-10 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15";
+    "h-12 w-full rounded-xl border border-neutral-400 bg-white px-4 text-[15px] text-neutral-900 outline-none transition placeholder:text-neutral-500 focus:border-coral-600 focus:ring-4 focus:ring-coral-600/15";
 
   // 用成功提示的固定前缀区分绿色成功状态和红色错误状态。
   const isSuccess = message.startsWith("Registration successful"); // 判断提示是否以成功文案开头。
 
   return ( // 返回注册页面JSX。
-    <main className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 px-4 py-8 sm:px-6 sm:py-12">{/* main为语义主区域；flex居中；类名设置全屏、背景和不同屏幕内距。 */}
-      <Logo />{/* 显示品牌标志。 */}
-
-      <div className="mt-8 w-full max-w-sm">
-        <div className="mb-6 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">
-            Create your account
-          </h1>
-          <p className="mt-1.5 text-sm text-neutral-500">
-            Start studying smarter in under a minute.
-          </p>
-        </div>
-
+    <AuthShell title="Create your account" subtitle="Start studying smarter in under a minute.">
         {/* 注册表单主体：用户名、姓名、邮箱、密码及提示消息。 */}
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
+        <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
           <form onSubmit={handleRegister} className="space-y-4">{/* onSubmit绑定注册处理器；space-y-4设字段间距。 */}
             <div>
               <label
                 htmlFor="username"
-                className="mb-1.5 block text-sm font-medium text-neutral-700"
+                className="mb-1.5 block text-sm font-semibold text-neutral-800"
               >
                 Username
               </label>
@@ -115,7 +103,7 @@ export default function RegisterPage() { // 默认导出注册页面组件。
             <div>
               <label
                 htmlFor="fullName"
-                className="mb-1.5 block text-sm font-medium text-neutral-700"
+                className="mb-1.5 block text-sm font-semibold text-neutral-800"
               >
                 Full Name
               </label>
@@ -133,7 +121,7 @@ export default function RegisterPage() { // 默认导出注册页面组件。
             <div>
               <label
                 htmlFor="email"
-                className="mb-1.5 block text-sm font-medium text-neutral-700"
+                className="mb-1.5 block text-sm font-semibold text-neutral-800"
               >
                 Email
               </label>
@@ -152,7 +140,7 @@ export default function RegisterPage() { // 默认导出注册页面组件。
             <div>
               <label
                 htmlFor="password"
-                className="mb-1.5 block text-sm font-medium text-neutral-700"
+                className="mb-1.5 block text-sm font-semibold text-neutral-800"
               >
                 Password
               </label>
@@ -184,7 +172,7 @@ export default function RegisterPage() { // 默认导出注册页面组件。
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-coral-600 text-[15px] font-semibold text-white transition hover:bg-coral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >{/* type提交表单；disabled绑定loading；className设置主要按钮外观。 */}
               {loading && <Spinner />}{/* 仅加载时显示旋转图标。 */}
               {loading ? "Creating account..." : "Register"}{/* 根据loading切换按钮文字。 */}
@@ -192,16 +180,15 @@ export default function RegisterPage() { // 默认导出注册页面组件。
           </form>
         </div>
 
-        <p className="mt-6 text-center text-sm text-neutral-500">
+        <p className="mt-6 text-center text-sm text-neutral-600">
           Already have an account?{" "}
           <Link
             href="/auth/login"
-            className="font-medium text-indigo-600 underline-offset-4 hover:underline"
+            className="font-semibold text-coral-600 underline-offset-4 hover:underline"
           >{/* href指向登录页；className设置靛蓝文字和悬停下划线。 */}
             Login{/* 登录链接文字。 */}
           </Link>
         </p>
-      </div>
-    </main>
+    </AuthShell>
   );
 }

@@ -9,10 +9,10 @@ import QuestionCard from "./QuestionCard"; // 导入单题卡片组件。
 import type { Letter, LoadedQuiz, ReportStatus, SubmitResult } from "./types"; // 仅导入答案字母、测验、报告状态和提交结果类型。
 
 const primaryButton = // 主按钮共用Tailwind类名。
-  "inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50  ";
+  "inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-coral-600 px-6 text-[15px] font-semibold text-white transition hover:bg-coral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50  ";
 
 const secondaryButton = // 次要按钮共用Tailwind类名。
-  "inline-flex h-10 items-center justify-center rounded-lg border border-neutral-200 px-5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50   ";
+  "inline-flex h-12 items-center justify-center rounded-xl border border-neutral-300 bg-white px-6 text-[15px] font-semibold text-neutral-700 transition hover:bg-neutral-50   ";
 
 export default function QuizRunner({ quizId }: { quizId: string }) { // 测验页面主客户端组件；props包含字符串quizId。
   const [quiz, setQuiz] = useState<LoadedQuiz | null>(null); // 测验数据状态；未加载时null。
@@ -189,15 +189,15 @@ export default function QuizRunner({ quizId }: { quizId: string }) { // 测验�
   const resultById = new Map((result?.results ?? []).map((r) => [r.questionId, r])); // 把判分行按题目ID建Map便于查询。
 
   return ( // 返回答题或结果复盘界面。
-    <div>{/* 页面根容器。 */}
+    <div className="mx-auto max-w-3xl">{/* 页面根容器。 */}
       <Link
         href={backHref}
-        className="text-sm text-neutral-500 transition hover:text-neutral-900"
+        className="inline-flex min-h-11 items-center rounded-lg border border-neutral-300 bg-white px-4 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600"
       >
         &larr; {backLabel}
       </Link>
 
-      <h1 className="mt-3 text-2xl font-semibold tracking-tight text-neutral-900">
+      <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-neutral-900">
         {quiz.title}
       </h1>
       <p className="mt-1.5 text-sm text-neutral-500">
@@ -218,12 +218,12 @@ export default function QuizRunner({ quizId }: { quizId: string }) { // 测验�
       {result ? ( // 有result时显示成绩，否则显示作答进度。
         <section
           aria-label="Quiz result"
-          className="mt-6 rounded-2xl border border-neutral-200 bg-white p-6"
+          className="mt-6 rounded-2xl border border-coral-200 bg-coral-50 p-7"
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-sm text-neutral-500">Your score</p>
-              <p className="mt-1 text-4xl font-semibold tracking-tight text-neutral-900">
+              <p className="mt-1 font-display text-5xl font-semibold tracking-tight text-neutral-900">
                 {result.correctAnswers} / {result.totalQuestions}
                 <span className="ml-3 text-lg font-medium text-neutral-500">
                   {result.scorePercent}%
@@ -254,7 +254,7 @@ export default function QuizRunner({ quizId }: { quizId: string }) { // 测验�
             </span>
           </div>
           <div
-            className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-200"
+            className="mt-2 h-2 overflow-hidden rounded-full bg-neutral-200"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={total}
@@ -262,7 +262,7 @@ export default function QuizRunner({ quizId }: { quizId: string }) { // 测验�
             aria-label="Questions answered"
           >
             <div
-              className="h-full rounded-full bg-indigo-600 transition-all"
+              className="h-full rounded-full bg-coral-600 transition-all"
               style={{ width: `${(answeredCount / total) * 100}%` }}
             />
           </div>

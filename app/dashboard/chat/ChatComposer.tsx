@@ -3,7 +3,7 @@
 const MAX_INPUT = 2000; // 输入框允许的最大字符数。
 
 const primaryButton = // 主要发送按钮共用样式。
-  "inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
 
 const secondaryButton = // 次要停止/上传按钮共用样式。
   "inline-flex h-9 items-center justify-center rounded-lg border border-neutral-200 px-3 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50";
@@ -35,7 +35,7 @@ export default function ChatComposer({ // 默认导出组件；解构props。
 }: ChatComposerProps) { // 结束解构并声明类型。
   return ( // 返回表单和输入控件。
     <form
-      className="mt-6"
+      className="sticky bottom-0 z-10 mt-6 bg-stone-50/95 pb-4 pt-3 backdrop-blur"
       onSubmit={(event) => { // 提交事件回调；event是表单事件。
         event.preventDefault(); // 阻止浏览器默认刷新提交。
         onSend(input); // 把当前输入文字交给父组件。
@@ -44,14 +44,14 @@ export default function ChatComposer({ // 默认导出组件；解构props。
       <label htmlFor="chat-input" className="sr-only">{/* htmlFor关联textarea的id；sr-only仅读屏可见。 */}
         Ask a question about the document
       </label>
-      <div className="flex items-end gap-2">{/* flex横向排列控件；items-end底部对齐；gap-2留间距。 */}
+      <div className="flex items-end gap-2 rounded-2xl border border-neutral-300 bg-white p-2 focus-within:border-coral-600 focus-within:ring-4 focus-within:ring-coral-600/15">{/* flex横向排列控件；items-end底部对齐；gap-2留间距。 */}
         <button
           type="button"
           onClick={onUploadClick}
           disabled={streaming || locked}
           aria-label="Upload a document"
           title="Upload a document"
-          className={`${secondaryButton} !h-10 !px-2.5`}
+          className={`${secondaryButton} !h-11 !w-11 !px-0`}
         >{/* 上传按钮；type=button防止提交表单；disabled绑定streaming/locked；onClick调用文件选择回调。 */}
           <svg
             width="18"
@@ -89,11 +89,11 @@ export default function ChatComposer({ // 默认导出组件；解构props。
                 ? "Wait until the quiz is ready..."
                 : "Ask a question about this document..."
           }
-          className="min-h-[3.25rem] flex-1 resize-none rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-indigo-500 focus:outline-none"
+          className="min-h-[3rem] flex-1 resize-none rounded-lg border-0 bg-transparent px-2 py-2.5 text-[15px] text-neutral-900 placeholder:text-neutral-500 focus:outline-none"
         />{/* textarea受控value/onChange；rows/maxLength限制大小；disabled锁定；placeholder按上传/出题状态切换。 */}
 
         {streaming ? ( // 正在生成时显示停止按钮。
-          <button type="button" onClick={onStop} className={secondaryButton + " !h-10"}>{/* 点击中止流；字符串+拼接覆盖高度样式。 */}
+          <button type="button" onClick={onStop} className={secondaryButton + " !h-11"}>{/* 点击中止流；字符串+拼接覆盖高度样式。 */}
             Stop
           </button>
         ) : (
@@ -102,7 +102,7 @@ export default function ChatComposer({ // 默认导出组件；解构props。
           </button>
         )}
       </div>
-      <p className="mt-2 text-xs text-neutral-500">{/* p为说明文字；mt-2上边距；text-xs小字灰色。 */}
+      <p className="mt-2 text-xs text-neutral-600">{/* p为说明文字；mt-2上边距；text-xs小字灰色。 */}
         Answers come from your document and can still be wrong. Check the sources. This chat is not
         saved: it is cleared when you refresh the page.
       </p>

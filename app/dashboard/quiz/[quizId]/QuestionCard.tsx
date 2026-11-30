@@ -37,7 +37,7 @@ export default function QuestionCard({ // 默认导出题目卡片组件；解�
   return ( // 返回单题、选项和判分说明。
     <li
       key={question.id}
-      className="rounded-2xl border border-neutral-200 bg-white p-5"
+      className="rounded-2xl border border-neutral-200 bg-white p-7"
     >{/* li表示题目列表项；key唯一标识；className设置边框、圆角、底色和内距。 */}
       <div className="flex items-start justify-between gap-3">{/* flex横向分布题号和标签；items-start顶部对齐；gap-3留间距。 */}
         <p className="text-xs font-medium text-neutral-500">
@@ -46,9 +46,9 @@ export default function QuestionCard({ // 默认导出题目卡片组件；解�
         <div className="flex items-center gap-2">
           {graded && ( // 已判分时显示正确/错误徽章。
             <span
-              className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                 graded.isCorrect
-                  ? "bg-emerald-50 text-emerald-700  "
+                  ? "bg-sage-100 text-sage-800  "
                   : "bg-red-50 text-red-700  "
               }`}
             >
@@ -56,21 +56,21 @@ export default function QuestionCard({ // 默认导出题目卡片组件；解�
             </span>
           )}
           {question.topic_name && ( // 主题名称非空时显示主题标签。
-            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600">
+            <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-semibold text-neutral-600">
               {question.topic_name}
             </span>
           )}
         </div>
       </div>
 
-      <h2 className="mt-2 text-sm font-semibold leading-relaxed text-neutral-900">
+      <h2 className="mt-3 font-display text-xl font-semibold leading-snug text-neutral-900">
         {question.question}
       </h2>
 
       <div
         role="radiogroup"
         aria-label={`Answer options for question ${index + 1}`}
-        className="mt-4 space-y-2"
+        className="mt-5 space-y-3"
       >{/* role=radiogroup表示一组选项；aria-label包含题号；className控制选项间距。 */}
         {LETTERS.map((letter) => { // 逐个选项字母生成按钮。
           const isSelected = selected === letter; // 当前选项是否被用户选择。
@@ -82,13 +82,13 @@ export default function QuestionCard({ // 默认导出题目卡片组件；解�
 
           if (graded) { // 判分后依据正误选择样式。
             style = isCorrectOption
-              ? "border-emerald-300 bg-emerald-50  "
+              ? "border-sage-300 bg-sage-50  "
               : isWrongPick
                 ? "border-red-300 bg-red-50  "
                 : "border-neutral-200 opacity-70 ";
           } else if (isSelected) { // 未判分但已选择时使用强调样式。
             style =
-              "border-indigo-500 bg-indigo-50  ";
+              "border-2 border-coral-600 bg-coral-50  ";
           }
 
           return ( // 返回一个可选按钮。
@@ -99,9 +99,9 @@ export default function QuestionCard({ // 默认导出题目卡片组件；解�
               aria-checked={isSelected}
               disabled={Boolean(graded) || submitting}
               onClick={() => onSelect(question.id, letter)}
-              className={`flex w-full items-start gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition disabled:cursor-default ${style}`}
+              className={`flex min-h-14 w-full items-start gap-3 rounded-xl border px-4 py-3 text-left text-[15px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600 focus-visible:ring-offset-2 disabled:cursor-default ${style}`}
             >{/* key为选项字母；role=radio；aria-checked提供选择状态；disabled锁定判分后/提交中。 */}
-              <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-[11px] font-semibold text-neutral-500">{/* 圆形字母标记；flex居中；h/w尺寸；rounded-full圆形。 */}
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current text-xs font-semibold text-neutral-500">{/* 圆形字母标记；flex居中；h/w尺寸；rounded-full圆形。 */}
                 {letter}
               </span>
               <span className="text-neutral-800">{/* 选项正文文字颜色。 */}
@@ -121,7 +121,7 @@ export default function QuestionCard({ // 默认导出题目卡片组件；解�
             {graded.explanation}
           </p>
 
-          <blockquote className="rounded-lg bg-neutral-50 px-3 py-2 text-xs leading-relaxed text-neutral-600">{/* blockquote语义引用块；类设置浅底、内距、字号和行距。 */}
+          <blockquote className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm leading-relaxed text-neutral-600">{/* blockquote语义引用块；类设置浅底、内距、字号和行距。 */}
             <span className="font-medium text-neutral-500">
               Source{graded.sourcePageNumber ? `, page ${graded.sourcePageNumber}` : ""}:
             </span>{" "}
@@ -130,7 +130,7 @@ export default function QuestionCard({ // 默认导出题目卡片组件；解�
 
           <div className="text-xs">
             {reportState === "sent" ? ( // 已发送时显示成功文字。
-              <span className="text-emerald-700">
+              <span className="text-sage-700">
                 Thanks, your report was saved.
               </span>
             ) : reporting ? ( // 报告选择菜单打开时显示原因按钮。
@@ -141,7 +141,7 @@ export default function QuestionCard({ // 默认导出题目卡片组件；解�
                     key={option.value}
                     type="button"
                     onClick={() => onReport(question.id, option.value)}
-                    className="rounded-lg border border-neutral-200 px-2.5 py-1 font-medium text-neutral-700 transition hover:bg-neutral-50"
+                    className="min-h-9 rounded-lg border border-neutral-300 px-3 py-1 font-medium text-neutral-700 transition hover:bg-neutral-50"
                   >{/* 点击将questionId和原因value传给onReport；className设置轻量按钮样式。 */}
                     {option.label}
                   </button>

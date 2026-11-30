@@ -5,7 +5,7 @@ import { FormEvent, useState } from "react"; // 导入表单事件类型和React
 import Link from "next/link"; // 导入站内链接组件。
 import { useRouter } from "next/navigation"; // 导入客户端导航Hook。
 import { createClient } from "@/lib/supabase/client"; // 导入浏览器端Supabase客户端工厂。
-import Logo from "@/app/components/Logo"; // 导入品牌标志组件。
+import AuthShell from "@/app/components/AuthShell"; // 导入品牌标志组件。
 import Spinner from "@/app/components/Spinner"; // 导入加载动画组件。
 
 // 登录页面：收集邮箱和密码，调用 Supabase Auth，并在成功后进入 dashboard。
@@ -52,29 +52,17 @@ export default function LoginPage() { // 默认导出登录页面客户端组件
 
   // 输入框复用的一组 Tailwind 样式，包含焦点态。
   const inputClass = // 所有输入框共用的Tailwind类名字符串。
-    "h-10 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15";
+    "h-12 w-full rounded-xl border border-neutral-400 bg-white px-4 text-[15px] text-neutral-900 outline-none transition placeholder:text-neutral-500 focus:border-coral-600 focus:ring-4 focus:ring-coral-600/15";
 
   return ( // 渲染登录表单页面。
-    <main className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 px-4 py-8 sm:px-6 sm:py-12">{/* main语义主区域；flex居中；min-h-screen全屏高；背景和响应式内距由类名设置。 */}
-      <Logo />{/* 显示品牌组件。 */}
-
-      <div className="mt-8 w-full max-w-sm">
-        <div className="mb-6 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">
-            Welcome back
-          </h1>
-          <p className="mt-1.5 text-sm text-neutral-500">
-            Login to continue studying.
-          </p>
-        </div>
-
+    <AuthShell title="Welcome back" subtitle="Login to continue studying.">
         {/* 登录表单主体：邮箱、密码、错误消息和提交按钮。 */}
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
+        <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
         <form onSubmit={handleLogin} className="space-y-4">{/* 提交时调用handleLogin；space-y-4设置子项纵向间距。 */}
             <div>
               <label
                 htmlFor="email"
-                className="mb-1.5 block text-sm font-medium text-neutral-700"
+                className="mb-1.5 block text-sm font-semibold text-neutral-800"
               >
                 Email
               </label>
@@ -93,7 +81,7 @@ export default function LoginPage() { // 默认导出登录页面客户端组件
             <div>
               <label
                 htmlFor="password"
-                className="mb-1.5 block text-sm font-medium text-neutral-700"
+                className="mb-1.5 block text-sm font-semibold text-neutral-800"
               >
                 Password
               </label>
@@ -121,7 +109,7 @@ export default function LoginPage() { // 默认导出登录页面客户端组件
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-coral-600 text-[15px] font-semibold text-white transition hover:bg-coral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >{/* type=submit提交表单；disabled绑定加载状态；className控制宽度颜色和禁用样式。 */}
               {loading && <Spinner />}{/* 加载时条件显示Spinner。 */}
               {loading ? "Logging in..." : "Login"}{/* 三元表达式切换按钮文字。 */}
@@ -129,16 +117,15 @@ export default function LoginPage() { // 默认导出登录页面客户端组件
           </form>
         </div>
 
-        <p className="mt-6 text-center text-sm text-neutral-500">
+        <p className="mt-6 text-center text-sm text-neutral-600">
           Don&apos;t have an account?{" "}
           <Link
             href="/auth/register"
-            className="font-medium text-indigo-600 underline-offset-4 hover:underline"
+            className="font-semibold text-coral-600 underline-offset-4 hover:underline"
           >{/* href指向注册页；className设置链接颜色和悬停下划线。 */}
             Register{/* 注册导航文字。 */}
           </Link>
         </p>
-      </div>
-    </main>
+    </AuthShell>
   );
 }

@@ -23,6 +23,20 @@ const statusLabel: Record<string, string> = { // 把后端状态码映射为界�
   mastered: "Mastered",
 };
 
+// 状态标签与进度条颜色：weak=珊瑚红，learning=琥珀，mastered=鼠尾草绿，其余=灰。
+function statusStyle(status?: string) {
+  if (status === "weak") return "bg-coral-100 text-coral-800";
+  if (status === "learning") return "bg-amber-100 text-amber-900";
+  if (status === "mastered") return "bg-sage-100 text-sage-800";
+  return "bg-neutral-100 text-neutral-600";
+}
+
+function barColor(status?: string) {
+  if (status === "weak") return "bg-coral-600";
+  if (status === "learning") return "bg-amber-500";
+  return "bg-sage-600";
+}
+
 export default function StudyOverview() { // 默认导出客户端学习概览组件。
   const { documents: loadedDocuments, error: documentsError, selectedId, setSelectedId } = useProcessedDocuments(); // 调用Hook并解构状态；冒号将documents/error重命名。
   const [loadedData, setData] = useState<OverviewData | null>(null); // 保存API数据，初始null。
@@ -80,10 +94,10 @@ export default function StudyOverview() { // 默认导出客户端学习概览�
           : null;
 
   return ( // 按加载、错误、空数据或成功状态渲染内容。
-    <section className="mt-8 rounded-2xl border border-neutral-200 bg-white p-5" aria-labelledby="study-overview-title">{/* section=语义分区；类设置间距卡片；aria-labelledby关联标题ID。 */}
+    <section className="mt-8 rounded-2xl border border-neutral-200 bg-white p-6" aria-labelledby="study-overview-title">{/* section=语义分区；类设置间距卡片；aria-labelledby关联标题ID。 */}
       <div className="flex flex-wrap items-start justify-between gap-3">{/* flex换行布局；items-start顶端对齐；justify-between两侧分布；gap留空。 */}
         <div>
-          <h2 id="study-overview-title" className="text-base font-semibold text-neutral-900">
+          <h2 id="study-overview-title" className="font-display text-xl font-semibold text-neutral-900">
             Study overview
           </h2>
           <p className="mt-1 text-sm text-neutral-500">
@@ -109,23 +123,23 @@ export default function StudyOverview() { // 默认导出客户端学习概览�
       ) : documents.length === 0 ? ( // 文档列表为空时显示上传引导。
         <div className="mt-4 rounded-xl bg-neutral-50 px-4 py-5">
           <p className="text-sm text-neutral-600">Upload a document in Chat and take a quiz to see your progress here.</p>
-          <Link href="/dashboard/chat" className="mt-3 inline-flex text-sm font-medium text-indigo-600 hover:underline">
+          <Link href="/dashboard/chat" className="mt-3 inline-flex text-sm font-medium text-coral-600 hover:underline">
             Go to Chat →
           </Link>
         </div>
       ) : data ? ( // 有选中文档数据时显示统计。
         <>
           {selectedTitle && <p className="mt-4 truncate text-xs font-medium text-neutral-500">{selectedTitle}</p>}
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {[
               { label: "Answers", value: String(data.totals.answered) },
               { label: "Accuracy", value: data.totals.accuracy === null ? "–" : `${Math.round(data.totals.accuracy * 100)}%` },
               { label: "Focus topics", value: String(data.review.length) },
               { label: "Mastered", value: String(data.mastered.length) },
             ].map((item) => ( // map逐项渲染统计卡片。
-              <div key={item.label} className="rounded-xl bg-neutral-50 px-3 py-3">
+              <div key={item.label} className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3.5">
                 <p className="text-xs text-neutral-500">{item.label}</p>
-                <p className="mt-1 text-xl font-semibold text-neutral-900">{item.value}</p>
+                <p className="mt-1 font-display text-3xl font-semibold text-neutral-900">{item.value}</p>
               </div>
             ))}
           </div>
@@ -134,18 +148,27 @@ export default function StudyOverview() { // 默认导出客户端学习概览�
             <div className="mt-5">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-sm font-semibold text-neutral-900">{topicGroup.title}</h3>
-                <Link href="/dashboard/progress" className="shrink-0 text-xs font-medium text-indigo-600 hover:underline">
+                <Link href="/dashboard/progress" className="shrink-0 text-sm font-semibold text-coral-600 hover:underline">
                   Full progress →
                 </Link>
               </div>
               <ul className="mt-2 divide-y divide-neutral-100">
                 {topicGroup.topics.map((topic) => ( // map生成每一条主题行。
-                  <li key={topic.topic} className="flex items-center justify-between gap-3 py-2.5">
-                    <span className="min-w-0 truncate text-sm text-neutral-700">{topic.topic}</span>
-                    <span className="shrink-0 text-xs text-neutral-500">
-                      {topic.status ? statusLabel[topic.status] ?? topic.status : "Not practised"}
-                      {typeof topic.mastery === "number" ? ` · ${Math.round(topic.mastery * 100)}%` : ""}
-                    </span>
+                  <li key={topic.topic} className="py-3">
+                    {/* 第一行：主题名 + 状态标签（文字+颜色，不只靠颜色）。 */}
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 truncate text-sm font-medium text-neutral-800">{topic.topic}</span>
+                      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusStyle(topic.status)}`}>
+                        {topic.status ? statusLabel[topic.status] ?? topic.status : "Not practised"}
+                        {typeof topic.mastery === "number" ? ` · ${Math.round(topic.mastery * 100)}%` : ""}
+                      </span>
+                    </div>
+                    {/* 第二行：掌握度进度条，只在有数据时显示。 */}
+                    {typeof topic.mastery === "number" && (
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-neutral-200" aria-hidden="true">
+                        <div className={`h-full rounded-full ${barColor(topic.status)}`} style={{ width: `${Math.round(topic.mastery * 100)}%` }} />
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

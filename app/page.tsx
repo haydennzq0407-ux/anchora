@@ -1,6 +1,4 @@
-// import=导入；Link=组件名；from=来源；字符串引号包住模块路径；分号结束语句。
 import Link from "next/link";
-// ./=当前目录；components/Logo=组件文件；默认导入名为 Logo。
 import Logo from "./components/Logo";
 import Navigation from "./components/Navigation";
 

@@ -19,6 +19,9 @@ type Document = { // 当前页面所需的数据库文档字段类型。
 export default function DocumentsPage() { // 默认导出客户端文档页面组件。
   const [documents, setDocuments] = useState<Document[]>([]); // 文档列表状态；初始为空数组。
   const [loading, setLoading] = useState(true); // 加载状态初始为true。
+  const [query, setQuery] = useState(""); // 搜索框文字。
+  const [filter, setFilter] = useState<"all" | "processed" | "processing">("all"); // 状态筛选。
+  const [pendingDelete, setPendingDelete] = useState<Document | null>(null); // 等待确认删除的文档。
   const [message, setMessage] = useState(""); // 页面提示文本，初始为空。
   const supabase = createClient(); // 创建浏览器端Supabase客户端。
 
@@ -85,13 +88,7 @@ export default function DocumentsPage() { // 默认导出客户端文档页面�
   }, []);
 
   async function handleDelete(document: Document) { // 删除按钮处理器；参数为目标文档。
-    const confirmed = window.confirm( // 浏览器弹出确认对话框，返回布尔值。
-      `Are you sure you want to delete "${document.file_name}"?`
-    );
-
-    if (!confirmed) { // 用户取消时终止删除。
-      return; // 提前退出函数。
-    }
+    setPendingDelete(null); // 已在页面内确认过：关闭确认卡后继续删除。
 
     try { // 先删Storage文件，再删数据库记录。
       // Delete the file from Supabase Storage
@@ -164,8 +161,8 @@ export default function DocumentsPage() { // 默认导出客户端文档页面�
     },
     processed: {
       label: "Processed",
-      badge: "bg-emerald-50 text-emerald-700  ",
-      dot: "bg-emerald-500",
+      badge: "bg-sage-100 text-sage-800  ",
+      dot: "bg-sage-600",
     },
     failed: {
       label: "Failed",
@@ -177,35 +174,85 @@ export default function DocumentsPage() { // 默认导出客户端文档页面�
   // Every success message in this page contains "successfully"; anything else is an error.
   const isSuccess = /successfully/i.test(message); // 用正则检查成功提示；i忽略大小写。
 
+  // 先按状态筛选，再按名称搜索（只在浏览器里过滤，不请求服务器）。
+  const filteredDocuments = documents.filter((item) => {
+    const matchesFilter =
+      filter === "all" ||
+      (filter === "processed" && item.processing_status === "processed") ||
+      (filter === "processing" && (item.processing_status === "processing" || item.processing_status === "uploaded"));
+    const text = query.trim().toLocaleLowerCase();
+    const matchesQuery =
+      text === "" || item.title.toLocaleLowerCase().includes(text) || item.file_name.toLocaleLowerCase().includes(text);
+    return matchesFilter && matchesQuery;
+  });
+
+  const filterOptions = [
+    { value: "all", label: "All" },
+    { value: "processed", label: "Processed" },
+    { value: "processing", label: "Processing" },
+  ] as const;
+
   const actionButton = // 复用的按钮基础样式字符串。
-    "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50";
+    "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600 disabled:cursor-not-allowed disabled:opacity-50";
 
   return ( // 根据loading、message和documents渲染不同页面状态。
     <div>{/* 根容器；div是通用区块元素。 */}
       <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">{/* flex-col纵向排列；sm:flex-row小屏起横向；items/justify控制对齐；gap-4控制间距。 */}
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">{/* h1为主标题；text-2xl字号；font-semibold字重；tracking-tight字距；text-neutral-900颜色。 */}
+          <h1 className="font-display text-4xl font-semibold tracking-tight text-neutral-900">{/* h1为主标题；text-2xl字号；font-semibold字重；tracking-tight字距；text-neutral-900颜色。 */}
             My Documents
           </h1>
           <p className="mt-1.5 text-sm text-neutral-500">{/* p为段落；mt-1.5上边距；text-sm字号；text-neutral-500文字颜色。 */}
-            View your uploaded study documents.
+            View your uploaded study documents.{!loading && documents.length > 0 ? ` ${documents.length} in total.` : ""}
           </p>
         </div>
 
         <Link
           href="/dashboard/chat"
-          className="inline-flex h-9 shrink-0 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500"
+          className="inline-flex h-11 shrink-0 items-center rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600 focus-visible:ring-offset-2"
         >{/* href指定聊天路由；className设按钮外观；Link执行站内导航。 */}
           Upload in Chat{/* 按钮文案：在聊天页上传。 */}
         </Link>
       </div>
+
+      {!loading && documents.length > 0 && (
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          <label className="min-w-[14rem] flex-1">
+            <span className="sr-only">Search documents</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search by file name"
+              className="h-11 w-full rounded-xl border border-neutral-400 bg-white px-4 text-[15px] text-neutral-900 outline-none transition placeholder:text-neutral-500 focus:border-coral-600 focus:ring-4 focus:ring-coral-600/15"
+            />
+          </label>
+          <div role="group" aria-label="Filter by status" className="flex gap-2">
+            {filterOptions.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setFilter(option.value)}
+                aria-pressed={filter === option.value}
+                className={`h-11 rounded-xl border px-4 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600 ${
+                  filter === option.value
+                    ? "border-coral-600 bg-coral-50 text-coral-800"
+                    : "border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {!loading && message && ( // 仅加载结束且提示非空时渲染提示段落。
         <p
           role={isSuccess ? "status" : "alert"}
           className={`mt-6 rounded-lg border px-3 py-2 text-sm ${
             isSuccess
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700   "
+              ? "border-sage-200 bg-sage-50 text-sage-800   "
               : "border-red-200 bg-red-50 text-red-700   "
           }`}
         >{/* role按成功/错误切换辅助技术状态；模板字符串按isSuccess选颜色类。 */}
@@ -240,16 +287,44 @@ export default function DocumentsPage() { // 默认导出客户端文档页面�
           </p>
           <Link
             href="/dashboard/chat"
-            className="mt-5 inline-flex h-9 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500"
+            className="mt-5 inline-flex h-11 items-center rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600 focus-visible:ring-offset-2"
           >
             Upload your first document in Chat
           </Link>
         </div>
       )}
 
-      {!loading && documents.length > 0 && ( // 有文档且加载完成时渲染列表。
-        <ul className="mt-8 space-y-3">
-          {documents.map((document) => { // map逐文档创建li；花括号回调允许先计算状态。
+      {pendingDelete && (
+        <div role="alert" className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-5">
+          <p className="font-display text-lg font-semibold text-neutral-900">Delete {pendingDelete.file_name}?</p>
+          <p className="mt-1 text-sm text-neutral-700">
+            This removes the file, its topics and your quiz history for it. This cannot be undone.
+          </p>
+          <div className="mt-4 flex gap-3">
+            <button
+              type="button"
+              onClick={() => handleDelete(pendingDelete)}
+              className="inline-flex h-11 items-center rounded-xl bg-red-700 px-5 text-sm font-semibold text-white transition hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
+            >
+              Delete
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingDelete(null)}
+              className="inline-flex h-11 items-center rounded-xl border border-neutral-300 bg-white px-5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!loading && documents.length > 0 && (
+        <ul className="mt-6 divide-y divide-neutral-200 rounded-2xl border border-neutral-200 bg-white px-6">
+          {filteredDocuments.length === 0 && (
+            <li className="py-10 text-center text-sm text-neutral-600">No documents match your search.</li>
+          )}
+          {filteredDocuments.map((document) => { // map逐文档创建li；花括号回调允许先计算状态。
             const status = // 读取状态样式；未知状态时使用右侧默认对象。
               statusStyles[document.processing_status] ?? {
                 label: document.processing_status,
@@ -259,10 +334,10 @@ export default function DocumentsPage() { // 默认导出客户端文档页面�
             return ( // 返回一个文档列表项。
               <li
                 key={document.id}
-                className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-4 transition hover:border-neutral-300 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between"
               >{/* li是列表项；key提供稳定身份；class类控制卡片、响应式排列、边框、背景和间距。 */}
                 <div className="flex min-w-0 items-center gap-4">{/* 文件图标和信息横向排列；min-w-0允许文字截断。 */}
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-[10px] font-bold uppercase tracking-wide text-neutral-600">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-coral-100 text-[11px] font-bold uppercase tracking-wide text-coral-800">
                     {document.file_type}
                   </div>
 
@@ -272,7 +347,7 @@ export default function DocumentsPage() { // 默认导出客户端文档页面�
                         {document.title}
                       </h2>
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${status.badge}`}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${status.badge}`}
                       >{/* className模板字符串拼接status.badge颜色类。 */}
                         <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />{/* 圆点尺寸/圆角和status.dot状态类。 */}
                         {status.label}
@@ -305,7 +380,7 @@ export default function DocumentsPage() { // 默认导出客户端文档页面�
 
                   <button
                     type="button"
-                    onClick={() => handleDelete(document)}
+                    onClick={() => setPendingDelete(document)}
                     className={`${actionButton} text-red-600 hover:bg-red-50  `}
                   >{/* onClick调用handleDelete；className设置红色删除按钮。 */}
                     Delete{/* 显示删除操作文字。 */}
@@ -315,6 +390,21 @@ export default function DocumentsPage() { // 默认导出客户端文档页面�
             );
           })}
         </ul>
+      )}
+      {/* 底部提示：上传在聊天页完成。 */}
+      {!loading && documents.length > 0 && (
+        <div className="mt-6 rounded-2xl border-2 border-dashed border-neutral-300 px-6 py-8 text-center">
+          <p className="font-display text-lg font-semibold text-neutral-900">Add another document</p>
+          <p className="mt-1 text-sm text-neutral-600">
+            Upload a PDF or Word file in Chat. Scanned PDFs without text can&rsquo;t be read yet.
+          </p>
+          <Link
+            href="/dashboard/chat"
+            className="mt-4 inline-flex h-11 items-center rounded-xl border border-neutral-300 bg-white px-5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600"
+          >
+            Upload in Chat
+          </Link>
+        </div>
       )}
     </div>
   );

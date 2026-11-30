@@ -96,6 +96,10 @@ export default {
           "5": "hsl(var(--chart-5))",
         },
       },
+      fontFamily: {
+        // 标题用衬线字体 Fraunces，对应设计稿里的 Fraunces。
+        display: ["var(--font-fraunces)", "Georgia", "serif"],
+      },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",

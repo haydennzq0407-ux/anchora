@@ -4,15 +4,15 @@ import type { HistoryPoint, Status, Tendency, TopicRow } from "./types"; // 仅�
 const STATUS_STYLE: Record<Status, { label: string; badge: string }> = { // 每个Status键对应界面标签和Tailwind徽章类。
   weak: {
     label: "Weak",
-    badge: "bg-red-50 text-red-700  ",
+    badge: "bg-coral-100 text-coral-800  ",
   },
   learning: {
     label: "Learning",
-    badge: "bg-amber-50 text-amber-700  ",
+    badge: "bg-amber-100 text-amber-900  ",
   },
   mastered: {
     label: "Mastered",
-    badge: "bg-emerald-50 text-emerald-700  ",
+    badge: "bg-sage-100 text-sage-800  ",
   },
   insufficient_data: {
     label: "Not enough data",
@@ -21,21 +21,21 @@ const STATUS_STYLE: Record<Status, { label: string; badge: string }> = { // 每�
 };
 
 const BAR_COLOR: Record<Tendency, string> = { // 把掌握倾向映射为进度条颜色类。
-  weak: "bg-red-500",
+  weak: "bg-coral-600",
   learning: "bg-amber-500",
-  mastered: "bg-emerald-500",
+  mastered: "bg-sage-600",
 };
 
 const primaryButton = // 多个练习按钮共享的基础样式字符串。
-  "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50  ";
+  "inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50  ";
 
 export const cardClass = // 导出主题卡片共用样式。
-  "rounded-2xl border border-neutral-200 bg-white p-4  ";
+  "rounded-2xl border border-neutral-200 bg-white p-6  ";
 
 export function StatusBadge({ status }: { status: Status }) { // 展示掌握状态；props含status字段。
   return ( // 返回徽章元素。
     <span
-      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_STYLE[status].badge}`}
+      className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[status].badge}`}
     >{/* className拼接固定布局类和当前状态对应的badge颜色类。 */}
       {STATUS_STYLE[status].label}{/* 用status索引字典，显示状态标签。 */}
     </span>
@@ -200,7 +200,7 @@ export function TrendChart({ points }: { points: HistoryPoint[] }) { // 根据�
         fill="none"
         strokeWidth={2}
         strokeLinejoin="round"
-        className="stroke-indigo-500"
+        className="stroke-coral-600"
       />{/* d是上方计算的路径；fill关闭填充；strokeWidth和strokeLinejoin设置线条。 */}
 
       {points.map((p, i) => ( // 每个历史分数绘制一个圆点。
@@ -209,7 +209,7 @@ export function TrendChart({ points }: { points: HistoryPoint[] }) { // 根据�
           cx={x(i)}
           cy={y(p.scorePercent)}
           r={3.5}
-          className="fill-indigo-500"
+          className="fill-coral-600"
         >{/* key用attemptId保持稳定；cx/cy为坐标；r为半径；className设置点颜色。 */}
           <title>{`${formatDate(p.completedAt)}: ${p.scorePercent}% (${p.correct}/${p.total})`}</title>{/* title为悬停提示，模板字符串插入日期、分数和答题数。 */}
         </circle>
