@@ -28,7 +28,7 @@ export default function Logo({
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <path d="M24.6 4.8c.35 2.1.85 2.6 2.9 2.95-2.05.35-2.55.85-2.9 2.95-.35-2.1-.85-2.6-2.9-2.95 2.05-.35 2.55-.85 2.9-2.95Z" fill="#F2C78D" />
+        <path d="M25 3.5c.55 3.3 1.3 4.05 4.5 4.5-3.2.55-3.95 1.3-4.5 4.5-.55-3.2-1.3-3.95-4.5-4.5 3.2-.45 3.95-1.2 4.5-4.5Z" fill="#F2C78D" />
       </svg>
       <span className={compact ? "sr-only" : "font-display text-lg"}>Anchora</span>
     </Link>
