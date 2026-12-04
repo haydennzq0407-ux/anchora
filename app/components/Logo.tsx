@@ -1,25 +1,35 @@
-// 使用 Next Link 进行站内快速导航。
-import Link from "next/link"; // 导入Next站内链接组件；from后是模块路径。
+import Link from "next/link";
 
-// 可复用的品牌标识；调用方可传入链接地址，不传时回到首页。
+// Anchora's mark pairs a warm clay tile with an open book and a small spark.
 export default function Logo({
   href = "/",
-  compact = false, // compact=只显示图标，侧边栏收起时使用。
+  compact = false,
 }: {
   href?: string;
   compact?: boolean;
-}) { // 默认导出Logo函数；解构href；=提供首页默认值；?表示可选字符串。
-  return ( // 返回JSX界面。
+}) {
+  return (
     <Link
       href={href}
+      aria-label={compact ? "Anchora home" : undefined}
       className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-tight text-neutral-900"
     >
-      {/* href指定目标路径；className指定Tailwind样式；inline-flex=行内弹性布局，items-center=居中，gap-2=间距，font-semibold=半粗，tracking-tight=字距紧。 */}
-      {/* A字母标志：span是行内容器；flex居中；h/w控制高宽；rounded-lg圆角；bg/text指定颜色。 */}
-      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white">{/* <span开始标签；className属性名；引号包住样式类。 */}
-        A{/* 文本节点：品牌图标字母。 */}
-      </span>
-      {/* 收起模式下文字只给读屏；否则用衬线标题字体。 */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 32 32"
+        className="h-7 w-7 shrink-0"
+        fill="none"
+      >
+        <rect width="32" height="32" rx="9" fill="#A94735" />
+        <path
+          d="M6.5 11.2c3.5-.9 6.6-.1 9.5 2.2 2.9-2.3 6-3.1 9.5-2.2v11c-3.5-.9-6.6-.1-9.5 2.2-2.9-2.3-6-3.1-9.5-2.2v-11Zm9.5 2.2v11"
+          stroke="#FFF8EE"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path d="M24.6 4.8c.35 2.1.85 2.6 2.9 2.95-2.05.35-2.55.85-2.9 2.95-.35-2.1-.85-2.6-2.9-2.95 2.05-.35 2.55-.85 2.9-2.95Z" fill="#F2C78D" />
+      </svg>
       <span className={compact ? "sr-only" : "font-display text-lg"}>Anchora</span>
     </Link>
   );
