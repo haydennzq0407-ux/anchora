@@ -47,6 +47,18 @@ export async function updateSession(request: NextRequest) { // 导出异步会�
   const { data } = await supabase.auth.getClaims(); // 请求已验证的JWT声明；await等待响应。
   const user = data?.claims; // ?.安全读取claims；无data时结果为undefined。
 
+  // 已登录用户访问登录或注册页面时，直接进入 dashboard。
+  if (user && request.nextUrl.pathname.startsWith("/auth")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/dashboard";
+    const redirectResponse = NextResponse.redirect(url);
+    // 保留 Supabase 在本次请求中刷新过的认证 cookie。
+    supabaseResponse.cookies.getAll().forEach((cookie) =>
+      redirectResponse.cookies.set(cookie),
+    );
+    return redirectResponse;
+  }
+
   // 首页和 /auth 路由允许未登录访问，其余页面在未登录时转到登录页。
   if (
     request.nextUrl.pathname !== "/" && // 不是公开首页。

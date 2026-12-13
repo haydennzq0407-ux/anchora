@@ -45,12 +45,6 @@ PDF 按页提取文字并保留页码；扫描版、只有图片而没有文字�
 - 一个 Supabase 项目
 - 一个 OpenRouter API Key，以及可用的聊天模型和 embedding 模型
 
-### 安装
-
-```bash
-npm install
-```
-
 ### Supabase 配置
 
 应用需要 Supabase 数据库和 Storage 配置。上传代码使用 `study-documents` Storage bucket；数据库代码引用以下表：
@@ -64,24 +58,6 @@ npm install
 - `quiz_attempts`
 - `quiz_answers`
 - `question_reports`
-
-语义搜索还会调用 PostgreSQL RPC 函数 `match_document_chunks`，并依赖数据库中保存的向量数据。**当前仓库没有提供数据库迁移或建表 SQL**，因此需要先在自己的 Supabase 项目中建立与代码字段相符的表、Storage bucket、RPC 函数和访问策略。请根据项目中的 Supabase 查询及 Storage 调用配置访问权限；没有这些数据库对象时，应用无法完成对应功能。
-
-### 启动开发服务器
-
-```bash
-npm run dev
-```
-
-打开 [http://localhost:3000](http://localhost:3000)。
-
-其他脚本：
-
-```bash
-npm run build  # 构建生产版本
-npm run start  # 启动生产服务器（先运行 build）
-npm run lint   # 运行 ESLint
-```
 
 ## 主要页面与 API
 
@@ -126,7 +102,3 @@ lib/
 - 主题和题目由模型生成，结果可能需要人工检查。测验提交前不会向答题页面公开正确答案。
 - OpenRouter API Key 只应保存在服务端环境变量 `OPENROUTER_API_KEY` 中，不能加 `NEXT_PUBLIC_` 前缀，也不要提交 `.env.local` 到版本控制。
 - 测验生成等外部模型请求需要网络连接，并可能受到模型可用性、速率限制和服务执行时长影响。
-
-## 开发状态
-
-此项目使用 Next.js App Router 与 Supabase。Chat 是唯一的资料上传入口；Documents 用于管理资料，Progress 展示学习进度。
